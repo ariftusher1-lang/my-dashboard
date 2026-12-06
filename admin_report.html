@@ -2056,7 +2056,6 @@
             const container = document.getElementById('overallNoDemandContainer');
             if (!container) return;
 
-            // হেডার টেক্সট আপডেট করা
             const headerTxt = document.getElementById('overallNoDemandHeaderText');
             if (headerTxt) {
                 const dateVal = document.getElementById('filterDate').value;
@@ -2068,6 +2067,9 @@
 
             const sizeTotals = {};
             MC_SIZE_COLUMNS.forEach(s => sizeTotals[s] = { qty: 0, depts: new Set() });
+            
+            // অপ্রচলিত বা ভুল সাইজ ক্যাচ করার জন্য 'Other' যুক্ত করা হলো
+            sizeTotals['Other'] = { qty: 0, depts: new Set() };
 
             (data || []).forEach(row => {
                 const deptName = getVal(row, ['Department', 'department']);
@@ -2078,20 +2080,26 @@
                 parts.forEach(part => {
                     const match = part.match(/^(.+?)\s*-\s*(\d+)$/);
                     if (match) {
-                        let size = match[1].trim();
-                        if (size === 'IMB') size = 'IBM'; // পুরনো ডেটা ম্যাপিং
+                        let size = match[1].trim().toUpperCase(); // ক্যাপিটাল লেটারে কনভার্ট
+                        if (size === 'IMB') size = 'IBM';
                         const qty = parseInt(match[2]) || 0;
+                        
                         if (sizeTotals[size] !== undefined) {
                             if (qty > 0) {
                                 sizeTotals[size].qty += qty;
                                 sizeTotals[size].depts.add(deptName);
+                            }
+                        } else {
+                            // যদি সাইজ লিস্টে না থাকে, তবে Other এ যোগ হবে
+                            if (qty > 0) {
+                                sizeTotals['Other'].qty += qty;
+                                sizeTotals['Other'].depts.add(deptName + ' (' + size + ')');
                             }
                         }
                     }
                 });
             });
 
-            // টেবিল তৈরি (ছবির মতো সিম্পল স্টাইল)
             let html = `<table style="border-collapse: collapse; width: 100%; max-width: 800px; margin: 0 auto; font-size: 14px; border: 2px solid #000; background: #fff;">
                 <thead>
                     <tr>
@@ -2103,6 +2111,8 @@
                 <tbody>`;
 
             let grandTotal = 0;
+            
+            // ফিক্সড সাইজগুলো লুপ
             MC_SIZE_COLUMNS.forEach(size => {
                 const info = sizeTotals[size];
                 const qty = info.qty;
@@ -2116,7 +2126,17 @@
                 </tr>`;
             });
 
-            // চাইলে টোটাল রো দেওয়া যেতে পারে, তবে ছবিতে নেই। তবুও রাখলাম যাতে সামারি বোঝা যায়।
+            // Other (Unknown Size) থাকলে সেটা দেখাবে
+            if (sizeTotals['Other'].qty > 0) {
+                const otherInfo = sizeTotals['Other'];
+                grandTotal += otherInfo.qty;
+                html += `<tr style="background: #fff3e0;">
+                    <td style="border: 1px solid #000; padding: 8px; text-align: left; color: #000; font-weight: bold;">Unknown Size</td>
+                    <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; color: #d32f2f;">${otherInfo.qty}</td>
+                    <td style="border: 1px solid #000; padding: 8px; text-align: left; color: #000; font-size: 13px;">${Array.from(otherInfo.depts).sort().join(', ')}</td>
+                </tr>`;
+            }
+
             html += `<tr style="background: #f8f9fa;">
                 <td style="border: 1px solid #000; padding: 10px; text-align: right; font-weight: bold; color: #000;">📌 Total</td>
                 <td style="border: 1px solid #000; padding: 10px; text-align: center; font-weight: bold; color: #000;">${grandTotal}</td>
@@ -2180,6 +2200,13 @@
                 const deptsStr = Array.from(info.depts).sort().join(', ');
                 aoa.push([`IMM-T-${size}`, info.qty > 0 ? info.qty : '', deptsStr]);
             });
+            
+            // Other Size যোগ করা হলো
+            if (data.sizeTotals['Other'] && data.sizeTotals['Other'].qty > 0) {
+                const otherInfo = data.sizeTotals['Other'];
+                aoa.push(['Unknown Size', otherInfo.qty, Array.from(otherInfo.depts).sort().join(', ')]);
+            }
+            
             aoa.push(['📌 Total', data.grandTotal, '']);
 
             const wb = XLSX.utils.book_new();
