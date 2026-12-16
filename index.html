@@ -55,7 +55,7 @@
         }
         .login-container.hidden { display: none; }
 
-        /* Exact Original Photo Layer */
+        /* Exact Original 2nd Picture Layer */
         .exact-bg-layer {
             position: absolute;
             inset: 0;
@@ -69,35 +69,16 @@
         }
         .exact-bg-layer.active { display: block; }
 
-        /* When real photo is loaded, hide fallback SVG, duplicate ribbon & duplicate logos */
+        /* When real photo is loaded, hide fallback SVG, ribbon & logos */
         .login-container.has-exact-bg .corner-ribbon,
         .login-container.has-exact-bg .factory-logos,
         .login-container.has-exact-bg .factory-scene {
             display: none !important;
         }
         .login-container.has-exact-bg .login-card {
-            background: linear-gradient(165deg, rgba(13, 22, 44, 0.96) 0%, rgba(9, 16, 34, 0.98) 100%);
+            background: linear-gradient(165deg, rgba(13, 22, 44, 0.95) 0%, rgba(9, 16, 34, 0.97) 100%);
             box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(9, 15, 32, 0.95);
         }
-
-        /* Top-Right Quick Photo Setter Button */
-        .quick-bg-btn {
-            position: absolute;
-            top: 48px;
-            right: 22px;
-            z-index: 30;
-            background: rgba(10, 22, 48, 0.85);
-            color: #93c5fd;
-            border: 1px solid rgba(96, 165, 250, 0.45);
-            padding: 6px 13px;
-            border-radius: 30px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            backdrop-filter: blur(8px);
-            font-family: inherit;
-        }
-        .quick-bg-btn:hover { background: #1d4ed8; color: #fff; }
 
         /* Fallback Factory Scene SVG */
         .factory-scene {
@@ -110,7 +91,6 @@
             pointer-events: none;
         }
 
-        /* Top-left Red Diagonal Ribbon */
         .corner-ribbon {
             position: absolute;
             top: 0;
@@ -123,7 +103,6 @@
             filter: drop-shadow(0 6px 18px rgba(229,9,20,0.45));
         }
 
-        /* Top-Left PRAN | RFL Logos */
         .factory-logos {
             position: absolute;
             top: 56px;
@@ -167,7 +146,6 @@
             filter: drop-shadow(0 4px 14px rgba(0,0,0,0.55));
         }
 
-        /* Right-side Dark Glassmorphic Login Card */
         .login-card {
             position: relative;
             z-index: 10;
@@ -395,7 +373,6 @@
                 max-width: 420px;
                 padding: 24px 20px 20px;
             }
-            .quick-bg-btn { top: 42px; right: 12px; font-size: 10.5px; padding: 5px 9px; }
         }
         @media (max-width: 480px) {
             .scrolling-message-login { font-size: 15px; height: 30px; line-height: 30px; }
@@ -646,14 +623,8 @@
 
 <div class="login-container" id="loginContainer">
 
-    <!-- Hidden file input for manual image setting -->
-    <input type="file" id="bgFileInput" accept="image/*" style="display:none" onchange="handleManualBgFile(event)">
-
-    <!-- Exact Original 2nd Picture Layer -->
+    <!-- Exact Original 2nd Picture Layer (Auto-loaded from GitHub login-bg.jpg.jpeg) -->
     <div class="exact-bg-layer" id="exactBgLayer"></div>
-
-    <!-- Small button to set photo directly from gallery -->
-    <button type="button" class="quick-bg-btn" onclick="document.getElementById('bgFileInput').click()">🖼️ ছবি সেট করুন</button>
 
     <!-- Fallback Factory Scene SVG -->
     <svg class="factory-scene" id="factorySceneSvg" viewBox="0 0 1920 960" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -666,10 +637,6 @@
             <linearGradient id="orangeArm" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#ffb347"/><stop offset="35%" stop-color="#ff7b00"/>
                 <stop offset="80%" stop-color="#d94e00"/><stop offset="100%" stop-color="#8f2d00"/>
-            </linearGradient>
-            <linearGradient id="whiteArm" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dce9fa"/>
-                <stop offset="100%" stop-color="#8ea9cc"/>
             </linearGradient>
             <linearGradient id="steelTank" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stop-color="#3c5878"/><stop offset="25%" stop-color="#a9c7e8"/>
@@ -689,10 +656,8 @@
         <rect x="0" y="862" width="1920" height="98" fill="#07234a"/>
     </svg>
 
-    <!-- Top-left Red Ribbon -->
     <div class="corner-ribbon"></div>
 
-    <!-- Top-Left PRAN | RFL Logos -->
     <div class="factory-logos">
         <div class="pran-logo-wrap">
             <svg class="pran-cloud-svg" viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
@@ -712,7 +677,6 @@
         </div>
     </div>
 
-    <!-- Right-side Glassmorphic Login Card -->
     <div class="login-card" id="loginCard">
         <div class="card-brand-row">
             <div class="card-brand-icon">PR</div>
@@ -1043,7 +1007,7 @@
 
 <script>
     // =============================================================
-    // 100% EXACT 2ND PICTURE BACKGROUND LOADER (Bypasses CORS via Microlink Redirect + Jina Reader)
+    // AUTO-LOAD EXACT 2ND PICTURE FROM GITHUB (login-bg.jpg.jpeg)
     // =============================================================
     const EXACT_BG_IMAGE_URL = "https://ibb.co.com/6RnV1SyH";
 
@@ -1060,93 +1024,38 @@
         tester.src = imageUrl;
     }
 
-    function handleManualBgFile(event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const dataUrl = e.target.result;
-            try { localStorage.setItem('RIP_DPL_CUSTOM_BG_DATAURL', dataUrl); } catch(err) {}
-            applyExactBg(dataUrl);
-        };
-        reader.readAsDataURL(file);
-    }
-
-    async function tryExtractDirectUrl(pageUrl) {
-        // 1. Microlink JSON API
-        try {
-            const res = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(pageUrl));
-            if (res.ok) {
-                const json = await res.json();
-                const imgUrl = json && json.data && json.data.image && json.data.image.url;
-                if (imgUrl && /^https?:\/\//i.test(imgUrl)) return imgUrl;
-            }
-        } catch (e) {}
-
-        // 2. Jina AI Reader
-        try {
-            const res = await fetch('https://r.jina.ai/' + pageUrl);
-            if (res.ok) {
-                const txt = await res.text();
-                const m = txt.match(/https:\/\/i\.ibb\.co(?:\.com)?\/[A-Za-z0-9\/_.\-]+\.(?:jpg|jpeg|png|webp|gif)/i);
-                if (m && m[0]) return m[0];
-            }
-        } catch (e) {}
-
-        // 3. AllOrigins /get JSON
-        try {
-            const res = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(pageUrl));
-            if (res.ok) {
-                const json = await res.json();
-                const html = (json && json.contents) || '';
-                const m = html.match(/https:\/\/i\.ibb\.co(?:\.com)?\/[A-Za-z0-9\/_.\-]+\.(?:jpg|jpeg|png|webp|gif)/i);
-                if (m && m[0]) return m[0];
-            }
-        } catch (e) {}
-
-        return null;
-    }
-
-    async function loadExactBackgroundIfAvailable() {
-        // Priority 1: Saved manual/Base64 image
-        const savedData = localStorage.getItem('RIP_DPL_CUSTOM_BG_DATAURL');
-        if (savedData && savedData.startsWith('data:image')) {
-            applyExactBg(savedData);
-        }
-
-        // Priority 2: Resolved direct i.ibb.co URL cached
-        const cachedDirect = localStorage.getItem('RIP_DPL_RESOLVED_BG_DIRECT');
-        if (cachedDirect && cachedDirect.startsWith('http')) {
-            applyExactBg(cachedDirect);
-        }
-
-        // Priority 3: Same-folder local image file (best for public hosting)
-        const localCandidates = ['login-bg.jpg.jpeg', 'login-bg.jpg', 'login-bg.jpeg', 'login-bg.png', 'login-bg.webp'];
-        for (const localUrl of localCandidates) {
+    function loadExactBackgroundIfAvailable() {
+        // Priority 1: Universal GitHub file (login-bg.jpg.jpeg) - works for ALL public visitors
+        const localCandidates = [
+            'login-bg.jpg.jpeg',
+            'login-bg.jpg',
+            'login-bg.jpeg',
+            'login-bg.png',
+            'login-bg.webp',
+            '/my-dashboard/login-bg.jpg.jpeg',
+            '/my-dashboard/login-bg.jpg'
+        ];
+        let loadedFromHost = false;
+        localCandidates.forEach((localUrl, idx) => {
             const img = new Image();
             img.onload = function() {
-                const layer = document.getElementById('exactBgLayer');
-                const container = document.getElementById('loginContainer');
-                if (layer && container && !layer.classList.contains('active')) {
-                    layer.style.backgroundImage = `url("${localUrl}")`;
-                    layer.classList.add('active');
-                    container.classList.add('has-exact-bg');
+                if (!loadedFromHost) {
+                    loadedFromHost = true;
+                    localStorage.removeItem('RIP_DPL_CUSTOM_BG_DATAURL');
+                    applyExactBg(localUrl);
                 }
             };
             img.src = localUrl;
-        }
+        });
 
-        // Priority 4: Extract direct link from EXACT_BG_IMAGE_URL
+        // Fallback if local file not found yet: try direct IB link / Microlink
         if (EXACT_BG_IMAGE_URL) {
-            const direct = await tryExtractDirectUrl(EXACT_BG_IMAGE_URL);
-            if (direct) {
-                localStorage.setItem('RIP_DPL_RESOLVED_BG_DIRECT', direct);
-                applyExactBg(direct);
-                return;
-            }
-            // Priority 5: Direct Microlink image redirect (works even without CORS!)
             const microlinkEmbed = 'https://api.microlink.io/?url=' + encodeURIComponent(EXACT_BG_IMAGE_URL) + '&embed=image.url';
-            applyExactBg(microlinkEmbed);
+            const testImg = new Image();
+            testImg.onload = function() {
+                if (!loadedFromHost) applyExactBg(microlinkEmbed);
+            };
+            testImg.src = microlinkEmbed;
         }
     }
 
