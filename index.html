@@ -49,22 +49,25 @@
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            padding: 70px 5.5% 40px 40px;
+            padding: 70px 20px 40px 40px;
             background: #052659;
             overflow: hidden;
         }
         .login-container.hidden { display: none; }
 
+        /* FIXED: Zoomed 1.14x from left so the baked-in card on right of login-bg.jpg.jpeg goes off-screen */
         .exact-bg-layer {
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
             background-size: cover;
-            background-position: center;
+            background-position: left center;
             background-repeat: no-repeat;
             z-index: 2;
             display: none;
+            transform: scale(1.14);
+            transform-origin: left center;
         }
         .exact-bg-layer.active { display: block; }
 
@@ -74,8 +77,8 @@
             display: none !important;
         }
         .login-container.has-exact-bg .login-card {
-            background: linear-gradient(165deg, rgba(13, 22, 44, 0.95) 0%, rgba(9, 16, 34, 0.97) 100%);
-            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(9, 15, 32, 0.95);
+            background: linear-gradient(165deg, rgba(11, 19, 38, 0.98) 0%, rgba(7, 13, 28, 0.99) 100%);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(9, 15, 32, 0.98);
         }
 
         .factory-scene {
@@ -147,7 +150,7 @@
             position: relative;
             z-index: 10;
             width: 100%;
-            max-width: 430px;
+            max-width: 445px;
             background: linear-gradient(165deg, rgba(13, 22, 44, 0.90) 0%, rgba(9, 16, 34, 0.94) 100%);
             border: 1px solid rgba(100, 150, 235, 0.25);
             border-radius: 14px;
@@ -431,6 +434,10 @@
             .login-container {
                 justify-content: center;
                 padding: 105px 16px 30px;
+            }
+            .exact-bg-layer {
+                transform: scale(1.06);
+                transform-origin: center center;
             }
             .factory-logos {
                 top: 44px;
@@ -1096,9 +1103,47 @@
 
 <script>
     // =============================================================
-    // SMART VOICE + PAGE SELECTOR DROPDOWN HANDLER (Entry Form)
+    // SMART VOICE + SELECTED PAGE SYNC (FIXED FOR ADMIN REPORT & ROOT)
     // =============================================================
     let _lastSmartVoiceTime = 0;
+
+    function getPageDisplayName(val) {
+        if (!val) return '';
+        const s = String(val).toLowerCase();
+        if (s.indexOf('admin_report') !== -1) return 'Admin Report';
+        if (s.indexOf('my-dashboard-a4y.pages.dev') !== -1) return 'MC Running & HR Entry Form';
+        return String(val);
+    }
+
+    function updateSelectedPageIndicator(pageName) {
+        const nameEl = document.getElementById('selectedPageName');
+        if (nameEl && pageName) {
+            nameEl.textContent = pageName;
+        }
+        if (pageName) {
+            try {
+                localStorage.setItem('RIP_DPL_SELECTED_PAGE_NAME', pageName);
+                sessionStorage.setItem('RIP_DPL_SELECTED_PAGE_NAME', pageName);
+            } catch (e) {}
+        }
+    }
+
+    function initSelectedPageIndicator() {
+        let saved = '';
+        try {
+            saved = localStorage.getItem('RIP_DPL_SELECTED_PAGE_NAME')
+                 || sessionStorage.getItem('RIP_DPL_SELECTED_PAGE_NAME')
+                 || '';
+        } catch (e) {}
+        if (!saved) {
+            if (window.location.href.toLowerCase().indexOf('admin_report') !== -1) {
+                saved = 'Admin Report';
+            } else {
+                saved = 'MC Running & HR Entry Form';
+            }
+        }
+        updateSelectedPageIndicator(saved);
+    }
 
     function speakSmart(text) {
         if (!('speechSynthesis' in window)) return;
@@ -1125,12 +1170,8 @@
     function openSelectedPage(selectEl) {
         const val = selectEl.value;
         if (!val) return;
-        const rawText = selectEl.options[selectEl.selectedIndex].textContent || '';
-        const cleanName = rawText.replace(/^[⚙️📊\s]+/, '').trim();
-        const nameEl = document.getElementById('selectedPageName');
-        if (nameEl) {
-            nameEl.textContent = cleanName;
-        }
+        const cleanName = getPageDisplayName(val);
+        updateSelectedPageIndicator(cleanName);
         speakSmart('ধন্যবাদ, আপনি সঠিকভাবে পেজ সিলেক্ট করেছেন');
         setTimeout(() => {
             const current = window.location.href.split('#')[0].replace(/\/$/, '');
@@ -1187,6 +1228,7 @@
     const SESSION_KEY = "RIP-DPL_logged_in";
 
     window.onload = function() {
+        initSelectedPageIndicator();
         loadExactBackgroundIfAvailable();
         const loggedIn = sessionStorage.getItem(SESSION_KEY);
         if (loggedIn === 'true') {
