@@ -80,7 +80,26 @@
             box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(9, 15, 32, 0.95);
         }
 
-        /* Full-Detail Factory Scene SVG Fallback */
+        /* Top-Right Quick Photo Setter Button */
+        .quick-bg-btn {
+            position: absolute;
+            top: 48px;
+            right: 22px;
+            z-index: 30;
+            background: rgba(10, 22, 48, 0.85);
+            color: #93c5fd;
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            padding: 6px 13px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            font-family: inherit;
+        }
+        .quick-bg-btn:hover { background: #1d4ed8; color: #fff; }
+
+        /* Fallback Factory Scene SVG */
         .factory-scene {
             position: absolute;
             inset: 0;
@@ -376,6 +395,7 @@
                 max-width: 420px;
                 padding: 24px 20px 20px;
             }
+            .quick-bg-btn { top: 42px; right: 12px; font-size: 10.5px; padding: 5px 9px; }
         }
         @media (max-width: 480px) {
             .scrolling-message-login { font-size: 15px; height: 30px; line-height: 30px; }
@@ -626,10 +646,16 @@
 
 <div class="login-container" id="loginContainer">
 
+    <!-- Hidden file input for manual image setting -->
+    <input type="file" id="bgFileInput" accept="image/*" style="display:none" onchange="handleManualBgFile(event)">
+
     <!-- Exact Original 2nd Picture Layer -->
     <div class="exact-bg-layer" id="exactBgLayer"></div>
 
-    <!-- Full-Detail Factory Scene SVG Fallback (Recreates 2nd picture completely) -->
+    <!-- Small button to set photo directly from gallery -->
+    <button type="button" class="quick-bg-btn" onclick="document.getElementById('bgFileInput').click()">🖼️ ছবি সেট করুন</button>
+
+    <!-- Fallback Factory Scene SVG -->
     <svg class="factory-scene" id="factorySceneSvg" viewBox="0 0 1920 960" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
         <defs>
             <linearGradient id="bgSky" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -637,298 +663,30 @@
                 <stop offset="50%" stop-color="#0948a0"/>
                 <stop offset="100%" stop-color="#031f4b"/>
             </linearGradient>
-            <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#1368c4" stop-opacity="0.75"/>
-                <stop offset="100%" stop-color="#02122c" stop-opacity="0.99"/>
-            </linearGradient>
             <linearGradient id="orangeArm" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ffb347"/>
-                <stop offset="35%" stop-color="#ff7b00"/>
-                <stop offset="80%" stop-color="#d94e00"/>
-                <stop offset="100%" stop-color="#8f2d00"/>
+                <stop offset="0%" stop-color="#ffb347"/><stop offset="35%" stop-color="#ff7b00"/>
+                <stop offset="80%" stop-color="#d94e00"/><stop offset="100%" stop-color="#8f2d00"/>
             </linearGradient>
             <linearGradient id="whiteArm" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff"/>
-                <stop offset="55%" stop-color="#dce9fa"/>
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dce9fa"/>
                 <stop offset="100%" stop-color="#8ea9cc"/>
             </linearGradient>
             <linearGradient id="steelTank" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#3c5878"/>
-                <stop offset="25%" stop-color="#a9c7e8"/>
-                <stop offset="45%" stop-color="#ffffff"/>
-                <stop offset="70%" stop-color="#7d9ec2"/>
+                <stop offset="0%" stop-color="#3c5878"/><stop offset="25%" stop-color="#a9c7e8"/>
+                <stop offset="45%" stop-color="#ffffff"/><stop offset="70%" stop-color="#7d9ec2"/>
                 <stop offset="100%" stop-color="#2c435e"/>
             </linearGradient>
-            <linearGradient id="frootiBottle" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#d97700"/>
-                <stop offset="30%" stop-color="#ffdd33"/>
-                <stop offset="55%" stop-color="#fff3a1"/>
-                <stop offset="85%" stop-color="#ff9900"/>
-                <stop offset="100%" stop-color="#b85d00"/>
-            </linearGradient>
-            <radialGradient id="cyanHolo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#00eaff" stop-opacity="0.55"/>
-                <stop offset="60%" stop-color="#0088ff" stop-opacity="0.18"/>
-                <stop offset="100%" stop-color="#0044aa" stop-opacity="0"/>
-            </radialGradient>
-            <filter id="blueGlow" x="-25%" y="-25%" width="150%" height="150%">
-                <feGaussianBlur stdDeviation="7" result="blur"/>
-                <feMerge>
-                    <feMergeNode in="blur"/>
-                    <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-            </filter>
-            <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
-                <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity="0.55"/>
-            </filter>
         </defs>
-
-        <!-- Factory Hall Background -->
         <rect width="1920" height="960" fill="url(#bgSky)"/>
-
-        <!-- Ceiling Skylights & Industrial Roof -->
-        <g opacity="0.48">
-            <polygon points="0,0 1920,0 1920,190 0,250" fill="#021029"/>
-            <polygon points="350,10 680,10 520,175 210,200" fill="#7ce0ff" opacity="0.45"/>
-            <polygon points="1120,5 1480,5 1340,165 960,175" fill="#7ce0ff" opacity="0.45"/>
-            <polygon points="1560,5 1880,5 1800,150 1480,160" fill="#7ce0ff" opacity="0.38"/>
-            <line x1="0" y1="190" x2="1920" y2="120" stroke="#29b6f6" stroke-width="5" opacity="0.55"/>
-            <line x1="0" y1="238" x2="1920" y2="168" stroke="#0288d1" stroke-width="7" opacity="0.55"/>
-        </g>
-
-        <!-- Columns & Stainless Silos -->
-        <g opacity="0.75">
-            <rect x="140" y="190" width="36" height="520" fill="#0b356e"/>
-            <rect x="615" y="170" width="40" height="540" fill="#0b356e"/>
-            <rect x="1075" y="160" width="44" height="550" fill="#0a3064"/>
-            <rect x="1425" y="160" width="40" height="550" fill="#0a3064"/>
-            <rect x="250" y="330" width="128" height="235" rx="16" fill="url(#steelTank)" stroke="#9bc2e8" stroke-width="2"/>
-            <rect x="425" y="295" width="148" height="270" rx="20" fill="url(#steelTank)" stroke="#bfe0ff" stroke-width="2"/>
-            <ellipse cx="499" cy="295" rx="74" ry="18" fill="#e8f4ff"/>
-            <rect x="940" y="355" width="58" height="200" rx="8" fill="url(#steelTank)"/>
-            <polygon points="926,355 969,485 1012,355" fill="#a6c7ea" opacity="0.65"/>
-        </g>
-
-        <!-- Center Holographic World Map, Icons & Glowing City Skyline -->
-        <g filter="url(#blueGlow)">
-            <circle cx="985" cy="335" r="240" fill="url(#cyanHolo)"/>
-            <g fill="#0e90ff" opacity="0.82" stroke="#7ce8ff" stroke-width="1.4">
-                <path d="M650,225 L705,195 L775,192 L830,215 L815,260 L772,285 L755,320 L725,350 L685,345 L670,305 L642,275 Z"/>
-                <path d="M742,382 L785,375 L812,410 L798,465 L772,515 L745,548 L725,520 L718,455 L728,410 Z"/>
-                <path d="M895,205 L945,188 L998,198 L1015,228 L985,258 L948,262 L910,248 L885,225 Z"/>
-                <path d="M902,308 L952,295 L1008,312 L1020,360 L998,418 L968,475 L938,482 L912,432 L890,368 Z"/>
-                <path d="M1030,198 L1095,175 L1185,182 L1265,205 L1315,242 L1295,292 L1235,315 L1175,322 L1115,308 L1072,282 L1035,245 Z"/>
-                <path d="M1235,425 L1292,412 L1342,432 L1338,475 L1295,498 L1250,485 L1225,455 Z"/>
-            </g>
-            <g fill="#d8fbff">
-                <circle cx="712" cy="245" r="5"/><circle cx="768" cy="272" r="4.5"/><circle cx="760" cy="440" r="4.5"/>
-                <circle cx="945" cy="228" r="5.5"/><circle cx="955" cy="390" r="5"/><circle cx="1145" cy="230" r="6"/>
-                <circle cx="1235" cy="275" r="5.5"/><circle cx="1120" cy="288" r="5"/><circle cx="1285" cy="455" r="5"/>
-                <circle cx="1042" cy="252" r="4.5"/>
-            </g>
-            <g stroke="#7be3ff" stroke-width="2.2" opacity="0.82" fill="none">
-                <path d="M712,245 Q880,165 1042,252"/>
-                <path d="M945,228 Q1090,150 1235,275"/>
-                <path d="M1042,252 Q1180,215 1285,455"/>
-                <path d="M760,440 Q870,415 955,390"/>
-                <path d="M955,390 Q1050,320 1145,230"/>
-            </g>
-            <g fill="none" stroke="#00f0ff" stroke-width="2.4" opacity="0.92">
-                <polyline points="910,515 910,468 932,468 932,515 952,515 952,442 985,442 985,515 1006,515 1006,458 1032,458 1032,515 1056,515 1056,425 1088,425 1088,515 1108,515 1108,462 1138,462 1138,515 1158,515 1158,445 1188,445 1188,515 1212,515 1212,472 1234,472 1234,515"/>
-                <line x1="890" y1="517" x2="1260" y2="517" stroke-width="3.2"/>
-                <line x1="925" y1="530" x2="1220" y2="530" stroke-dasharray="8 6"/>
-            </g>
-
-            <!-- 5 Circular Tech Icons -->
-            <circle cx="662" cy="368" r="44" fill="rgba(0,140,255,0.22)" stroke="#4dd0ff" stroke-width="2.8"/>
-            <g stroke="#9befff" stroke-width="3.2" fill="none">
-                <rect x="640" y="360" width="10" height="24"/><rect x="656" y="348" width="10" height="36"/><rect x="672" y="355" width="10" height="29"/>
-                <path d="M636,348 L648,340 L660,344 L676,332"/>
-            </g>
-
-            <circle cx="758" cy="425" r="48" fill="rgba(0,140,255,0.25)" stroke="#4dd0ff" stroke-width="2.8"/>
-            <g stroke="#9befff" stroke-width="4.2" fill="none" stroke-linecap="round">
-                <path d="M736,420 Q758,397 780,420"/><path d="M745,432 Q758,418 771,432"/>
-                <circle cx="758" cy="444" r="3.8" fill="#9befff"/>
-            </g>
-
-            <circle cx="1318" cy="282" r="44" fill="rgba(0,140,255,0.22)" stroke="#4dd0ff" stroke-width="2.8"/>
-            <g stroke="#9befff" stroke-width="3.2" fill="none">
-                <line x1="1294" y1="303" x2="1342" y2="303"/>
-                <rect x="1299" y="286" width="8" height="17"/><rect x="1313" y="276" width="8" height="27"/><rect x="1327" y="266" width="8" height="37"/>
-            </g>
-
-            <circle cx="1266" cy="394" r="42" fill="rgba(0,140,255,0.22)" stroke="#4dd0ff" stroke-width="2.8"/>
-            <g stroke="#9befff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M1248,415 L1260,397 L1276,404"/><path d="M1260,397 L1255,381"/>
-                <circle cx="1260" cy="397" r="4.2" fill="#9befff"/>
-                <path d="M1276,404 L1285,412 M1276,404 L1281,416"/>
-            </g>
-
-            <circle cx="1380" cy="378" r="42" fill="rgba(0,140,255,0.22)" stroke="#4dd0ff" stroke-width="2.8"/>
-            <g stroke="#9befff" stroke-width="3.6" fill="none">
-                <circle cx="1380" cy="378" r="13"/><circle cx="1380" cy="378" r="24" stroke-dasharray="6 5"/>
-            </g>
-        </g>
-
-        <!-- Factory Floor & Injection Molding Machines Row -->
-        <path d="M0,580 L1920,560 L1920,960 L0,960 Z" fill="url(#floorGrad)"/>
-        <g filter="url(#softShadow)">
-            <rect x="632" y="512" width="168" height="165" rx="8" fill="#1976d2" stroke="#60a5fa" stroke-width="2"/>
-            <rect x="648" y="532" width="54" height="128" fill="#e3f2fd"/>
-            <rect x="718" y="532" width="68" height="98" fill="#0d47a1"/>
-
-            <rect x="812" y="496" width="178" height="180" rx="8" fill="#1e88e5" stroke="#60a5fa" stroke-width="2"/>
-            <rect x="828" y="522" width="56" height="138" fill="#f5f9ff"/>
-            <rect x="902" y="522" width="74" height="108" fill="#0d47a1"/>
-
-            <rect x="1002" y="486" width="188" height="190" rx="8" fill="#1565c0" stroke="#60a5fa" stroke-width="2"/>
-            <rect x="1018" y="516" width="62" height="144" fill="#e3f2fd"/>
-            <rect x="1092" y="516" width="82" height="112" fill="#0a2e66"/>
-
-            <rect x="1202" y="512" width="174" height="168" rx="8" fill="#1976d2" stroke="#60a5fa" stroke-width="2"/>
-            <rect x="1218" y="538" width="56" height="128" fill="#e3f2fd"/>
-            <rect x="1288" y="538" width="72" height="98" fill="#0d47a1"/>
-        </g>
-
-        <!-- Left Large Orange Robotic Arm -->
-        <g filter="url(#softShadow)">
-            <rect x="12" y="492" width="146" height="130" rx="12" fill="#1e293b" stroke="#475569" stroke-width="3"/>
-            <ellipse cx="85" cy="492" rx="68" ry="16" fill="#64748b"/>
-            <polygon points="52,478 118,478 250,275 192,245" fill="url(#orangeArm)"/>
-            <polygon points="200,250 250,280 415,358 378,406" fill="url(#orangeArm)"/>
-            <circle cx="408" cy="374" r="30" fill="#c94000" stroke="#ff9d5c" stroke-width="3"/>
-            <circle cx="408" cy="374" r="14" fill="#1e293b"/>
-            <polygon points="418,392 458,458 438,468 396,406" fill="#1e293b"/>
-            <path d="M68,464 C150,345 180,205 232,272 C272,320 342,348 398,364" fill="none" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>
-            <path d="M84,468 C160,358 190,222 242,282" fill="none" stroke="#fbbf24" stroke-width="3.5"/>
-        </g>
-
-        <!-- Center White Robotic Arm Holding Red RFL Chair -->
-        <g filter="url(#softShadow)">
-            <rect x="676" y="526" width="98" height="100" rx="8" fill="#dbeafe" stroke="#93c5fd" stroke-width="2"/>
-            <polygon points="732,532 764,516 796,380 758,375" fill="url(#whiteArm)"/>
-            <polygon points="760,380 796,380 838,448 816,474" fill="url(#whiteArm)"/>
-            <circle cx="792" cy="386" r="19" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
-            <circle cx="792" cy="386" r="8" fill="#1e293b"/>
-            <g transform="translate(848,402)">
-                <path d="M8,8 L58,14 L50,88 L4,82 Z" fill="#ef233c" stroke="#ff758f" stroke-width="2"/>
-                <path d="M-2,68 L68,76 L84,128 L70,132 L56,88 L10,84 L18,128 L8,128 Z" fill="#d90429"/>
-                <rect x="15" y="25" width="34" height="8" rx="2" fill="#ff6b81"/>
-                <rect x="13" y="42" width="34" height="8" rx="2" fill="#ff6b81"/>
-            </g>
-        </g>
-
-        <!-- Right Background Small Orange Robot Arm -->
-        <g opacity="0.88" filter="url(#softShadow)">
-            <polygon points="1592,530 1624,530 1652,462 1620,458" fill="url(#orangeArm)"/>
-            <polygon points="1622,460 1652,465 1692,515 1670,530" fill="url(#orangeArm)"/>
-            <circle cx="1652" cy="462" r="12" fill="#a83500"/>
-        </g>
-
-        <!-- Foreground Conveyor & PRAN/RFL Products -->
-        <g>
-            <rect x="0" y="862" width="1920" height="98" fill="#07234a"/>
-            <rect x="0" y="852" width="1920" height="18" fill="#60a5fa" opacity="0.72"/>
-
-            <!-- 3 Frooti Bottles -->
-            <g transform="translate(6,615)" filter="url(#softShadow)">
-                <rect x="14" y="0" width="34" height="28" rx="4" fill="#16a34a"/>
-                <rect x="10" y="26" width="42" height="45" rx="8" fill="#fb923c"/>
-                <rect x="2" y="68" width="58" height="185" rx="16" fill="url(#frootiBottle)" stroke="#ffffff" stroke-width="1.5"/>
-                <rect x="6" y="106" width="50" height="60" rx="6" fill="#16a34a"/>
-                <text x="31" y="134" font-size="13" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="Arial">Frooti</text>
-                <text x="31" y="150" font-size="9" font-weight="700" fill="#fef08a" text-anchor="middle" font-family="Arial">MANGO</text>
-            </g>
-            <g transform="translate(86,635)" filter="url(#softShadow)">
-                <rect x="14" y="0" width="34" height="28" rx="4" fill="#16a34a"/>
-                <rect x="10" y="26" width="42" height="45" rx="8" fill="#fb923c"/>
-                <rect x="2" y="68" width="58" height="165" rx="16" fill="url(#frootiBottle)" stroke="#ffffff" stroke-width="1.5"/>
-                <rect x="6" y="100" width="50" height="58" rx="6" fill="#16a34a"/>
-                <text x="31" y="128" font-size="13" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="Arial">Frooti</text>
-                <text x="31" y="144" font-size="9" font-weight="700" fill="#fef08a" text-anchor="middle" font-family="Arial">MANGO</text>
-            </g>
-            <g transform="translate(166,655)" filter="url(#softShadow)">
-                <rect x="14" y="0" width="34" height="28" rx="4" fill="#16a34a"/>
-                <rect x="10" y="26" width="42" height="45" rx="8" fill="#fb923c"/>
-                <rect x="2" y="68" width="58" height="145" rx="16" fill="url(#frootiBottle)" stroke="#ffffff" stroke-width="1.5"/>
-                <rect x="6" y="96" width="50" height="54" rx="6" fill="#16a34a"/>
-                <text x="31" y="122" font-size="13" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="Arial">Frooti</text>
-                <text x="31" y="138" font-size="9" font-weight="700" fill="#fef08a" text-anchor="middle" font-family="Arial">MANGO</text>
-            </g>
-
-            <!-- Green PRAN Chanachur Packet -->
-            <g transform="translate(258,682)" filter="url(#softShadow)">
-                <path d="M0,10 Q90,-8 180,10 L188,178 Q90,196 0,178 Z" fill="#15803d" stroke="#bbf7d0" stroke-width="2.5"/>
-                <ellipse cx="90" cy="58" rx="46" ry="24" fill="#dc2626" stroke="#fde047" stroke-width="3"/>
-                <text x="90" y="66" font-size="23" font-weight="900" fill="#ffffff" text-anchor="middle">প্রাণ</text>
-                <text x="90" y="112" font-size="23" font-weight="900" fill="#fef08a" text-anchor="middle">চানাচুর</text>
-                <text x="90" y="136" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Bombay মিক্স</text>
-                <ellipse cx="90" cy="158" rx="34" ry="14" fill="#facc15" stroke="#b45309" stroke-width="2"/>
-            </g>
-
-            <!-- Yellow PRAN Toast Biscuit Packet -->
-            <g transform="translate(458,670)" filter="url(#softShadow)">
-                <path d="M0,10 Q92,-8 184,10 L192,185 Q92,202 0,185 Z" fill="#facc15" stroke="#fef08a" stroke-width="2.5"/>
-                <rect x="20" y="74" width="144" height="96" rx="10" fill="#ffffff" opacity="0.94"/>
-                <ellipse cx="92" cy="48" rx="42" ry="20" fill="#dc2626"/>
-                <text x="92" y="55" font-size="21" font-weight="900" fill="#ffffff" text-anchor="middle">প্রাণ</text>
-                <text x="92" y="114" font-size="26" font-weight="900" fill="#991b1b" text-anchor="middle">টোস্ট</text>
-                <text x="92" y="140" font-size="18" font-weight="700" fill="#1e3a8a" text-anchor="middle">বিস্কুট</text>
-                <rect x="64" y="150" width="56" height="14" rx="4" fill="#dc2626"/>
-            </g>
-
-            <!-- Red PRAN Noodles Magic Masala Packet -->
-            <g transform="translate(660,676)" filter="url(#softShadow)">
-                <path d="M0,10 Q92,-8 184,10 L192,185 Q92,202 0,185 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="2.5"/>
-                <text x="92" y="68" font-size="30" font-weight="900" fill="#ffffff" text-anchor="middle" font-style="italic" font-family="Arial">Noodles</text>
-                <text x="92" y="98" font-size="17" font-weight="800" fill="#fde047" text-anchor="middle">Magic</text>
-                <text x="92" y="120" font-size="18" font-weight="800" fill="#fde047" text-anchor="middle">Masala</text>
-                <ellipse cx="92" cy="152" rx="52" ry="24" fill="#f59e0b" stroke="#7c2d12" stroke-width="2.5"/>
-            </g>
-
-            <!-- Stacked Red RFL Plastic Chairs -->
-            <g transform="translate(858,555)" filter="url(#softShadow)">
-                <path d="M10,18 L88,10 L80,95 L2,102 Z" fill="#ef233c" stroke="#ff758f" stroke-width="1.8"/>
-                <path d="M34,-2 L116,-8 L108,80 L26,86 Z" fill="#f42c46" stroke="#ff758f" stroke-width="1.8"/>
-                <rect x="0" y="105" width="108" height="22" rx="6" fill="#d90429"/>
-                <path d="M8,125 L18,298 L32,298 L26,125 Z" fill="#dc2626"/>
-                <path d="M80,125 L90,298 L104,298 L98,125 Z" fill="#b91c1c"/>
-                <rect x="18" y="182" width="70" height="14" fill="#ef233c"/>
-                <rect x="20" y="228" width="68" height="14" fill="#ef233c"/>
-                <rect x="112" y="215" width="98" height="22" rx="5" fill="#ef233c"/>
-                <path d="M120,235 L130,368 L144,368 L138,235 Z" fill="#dc2626"/>
-                <path d="M186,235 L196,368 L210,368 L204,235 Z" fill="#b91c1c"/>
-                <path d="M115,142 L200,135 L194,215 L109,222 Z" fill="#ef233c" stroke="#ff758f" stroke-width="1.8"/>
-            </g>
-
-            <!-- Plastic Buckets -->
-            <g transform="translate(1020,726)" filter="url(#softShadow)">
-                <polygon points="0,65 92,65 82,158 10,158" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
-                <ellipse cx="46" cy="65" rx="46" ry="10" fill="#fef08a"/>
-                <ellipse cx="46" cy="112" rx="43" ry="10" fill="none" stroke="#ca8a04" stroke-width="2"/>
-                <polygon points="96,75 174,75 166,158 104,158" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-                <ellipse cx="135" cy="75" rx="39" ry="8" fill="#86efac"/>
-                <polygon points="178,62 268,62 258,158 188,158" fill="#2563eb" stroke="#1d4ed8" stroke-width="2"/>
-                <ellipse cx="223" cy="62" rx="45" ry="10" fill="#93c5fd"/>
-                <polygon points="52,122 138,122 131,198 59,198" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
-                <ellipse cx="95" cy="122" rx="43" ry="8" fill="#fca5a5"/>
-            </g>
-
-            <!-- RFL Cardboard Box on Blue AGV Cart -->
-            <g transform="translate(1512,682)" filter="url(#softShadow)">
-                <rect x="0" y="0" width="130" height="138" fill="#d9a066" stroke="#8b5e34" stroke-width="2.5"/>
-                <rect x="0" y="22" width="130" height="26" fill="#e6b981"/>
-                <circle cx="65" cy="84" r="29" fill="#ffffff" stroke="#dc2626" stroke-width="3"/>
-                <text x="65" y="92" font-size="22" font-weight="900" fill="#dc2626" text-anchor="middle" font-family="Arial">RFL</text>
-                <rect x="-12" y="138" width="154" height="54" rx="8" fill="#0284c7"/>
-                <circle cx="16" cy="192" r="14" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
-                <circle cx="114" cy="192" r="14" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
-                <rect x="26" y="150" width="80" height="14" rx="4" fill="#38bdf8"/>
-            </g>
-        </g>
-
-        <rect x="1240" y="0" width="680" height="960" fill="rgba(3, 13, 33, 0.30)"/>
+        <polygon points="0,0 1920,0 1920,190 0,250" fill="#021029" opacity="0.45"/>
+        <rect x="250" y="330" width="128" height="235" rx="16" fill="url(#steelTank)"/>
+        <rect x="425" y="295" width="148" height="270" rx="20" fill="url(#steelTank)"/>
+        <rect x="632" y="512" width="168" height="165" rx="8" fill="#1976d2"/>
+        <rect x="812" y="496" width="178" height="180" rx="8" fill="#1e88e5"/>
+        <rect x="1002" y="486" width="188" height="190" rx="8" fill="#1565c0"/>
+        <polygon points="52,478 118,478 250,275 192,245" fill="url(#orangeArm)"/>
+        <polygon points="200,250 250,280 415,358 378,406" fill="url(#orangeArm)"/>
+        <rect x="0" y="862" width="1920" height="98" fill="#07234a"/>
     </svg>
 
     <!-- Top-left Red Ribbon -->
@@ -949,7 +707,6 @@
         <div class="rfl-logo-wrap">
             <svg class="rfl-circle-svg" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="70" cy="70" r="64" fill="#ffffff" stroke="#e50914" stroke-width="10"/>
-                <circle cx="70" cy="70" r="52" fill="none" stroke="#e50914" stroke-width="2.5"/>
                 <text x="69" y="92" font-size="62" font-weight="900" fill="#e50914" text-anchor="middle" font-family="Impact, Arial Black, Arial">RFL</text>
             </svg>
         </div>
@@ -1256,7 +1013,7 @@
         </div>
     </div>
 
-    <!-- ===================== NO DEMAND POPUP MODAL (Fixed Table) ===================== -->
+    <!-- ===================== NO DEMAND POPUP MODAL ===================== -->
     <div class="modal-overlay" id="noDemandModal">
         <div class="modal-box" style="max-width:550px;">
             <button class="modal-close" onclick="closeNoDemandPopup()">×</button>
@@ -1286,64 +1043,110 @@
 
 <script>
     // =============================================================
-    // 100% EXACT 2ND PICTURE BACKGROUND LOADER
+    // 100% EXACT 2ND PICTURE BACKGROUND LOADER (Bypasses CORS via Microlink Redirect + Jina Reader)
     // =============================================================
     const EXACT_BG_IMAGE_URL = "https://ibb.co.com/6RnV1SyH";
 
-    async function resolveImgBBViewerLink(url) {
-        if (!url || !url.trim()) return null;
-        url = url.trim();
-        if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) return url;
+    function applyExactBg(imageUrl) {
+        const layer = document.getElementById('exactBgLayer');
+        const container = document.getElementById('loginContainer');
+        if (!layer || !container || !imageUrl) return;
+        const tester = new Image();
+        tester.onload = function() {
+            layer.style.backgroundImage = `url("${imageUrl}")`;
+            layer.classList.add('active');
+            container.classList.add('has-exact-bg');
+        };
+        tester.src = imageUrl;
+    }
 
-        const proxies = [
-            'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
-            'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url),
-            'https://corsproxy.io/?' + encodeURIComponent(url)
-        ];
-        for (const proxyUrl of proxies) {
-            try {
-                const res = await fetch(proxyUrl);
-                if (!res.ok) continue;
-                const html = await res.text();
-                const match = html.match(/https:\/\/i\.ibb\.co(?:\.com)?\/[A-Za-z0-9\/_.\-]+\.(?:jpg|jpeg|png|webp|gif)/i);
-                if (match && match[0]) return match[0];
-            } catch (e) {}
-        }
+    function handleManualBgFile(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const dataUrl = e.target.result;
+            try { localStorage.setItem('RIP_DPL_CUSTOM_BG_DATAURL', dataUrl); } catch(err) {}
+            applyExactBg(dataUrl);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async function tryExtractDirectUrl(pageUrl) {
+        // 1. Microlink JSON API
+        try {
+            const res = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(pageUrl));
+            if (res.ok) {
+                const json = await res.json();
+                const imgUrl = json && json.data && json.data.image && json.data.image.url;
+                if (imgUrl && /^https?:\/\//i.test(imgUrl)) return imgUrl;
+            }
+        } catch (e) {}
+
+        // 2. Jina AI Reader
+        try {
+            const res = await fetch('https://r.jina.ai/' + pageUrl);
+            if (res.ok) {
+                const txt = await res.text();
+                const m = txt.match(/https:\/\/i\.ibb\.co(?:\.com)?\/[A-Za-z0-9\/_.\-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+                if (m && m[0]) return m[0];
+            }
+        } catch (e) {}
+
+        // 3. AllOrigins /get JSON
+        try {
+            const res = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(pageUrl));
+            if (res.ok) {
+                const json = await res.json();
+                const html = (json && json.contents) || '';
+                const m = html.match(/https:\/\/i\.ibb\.co(?:\.com)?\/[A-Za-z0-9\/_.\-]+\.(?:jpg|jpeg|png|webp|gif)/i);
+                if (m && m[0]) return m[0];
+            }
+        } catch (e) {}
+
         return null;
     }
 
-    function applyExactBg(directUrl) {
-        const layer = document.getElementById('exactBgLayer');
-        const container = document.getElementById('loginContainer');
-        if (!layer || !container || !directUrl) return;
-        layer.style.backgroundImage = `url("${directUrl}")`;
-        layer.classList.add('active');
-        container.classList.add('has-exact-bg');
-    }
-
     async function loadExactBackgroundIfAvailable() {
-        const cachedDirect = localStorage.getItem('RIP_DPL_RESOLVED_BG_DIRECT');
-        if (cachedDirect && cachedDirect.startsWith('http')) {
-            const testImg = new Image();
-            testImg.onload = function() { applyExactBg(cachedDirect); };
-            testImg.src = cachedDirect;
+        // Priority 1: Saved manual/Base64 image
+        const savedData = localStorage.getItem('RIP_DPL_CUSTOM_BG_DATAURL');
+        if (savedData && savedData.startsWith('data:image')) {
+            applyExactBg(savedData);
         }
 
+        // Priority 2: Resolved direct i.ibb.co URL cached
+        const cachedDirect = localStorage.getItem('RIP_DPL_RESOLVED_BG_DIRECT');
+        if (cachedDirect && cachedDirect.startsWith('http')) {
+            applyExactBg(cachedDirect);
+        }
+
+        // Priority 3: Same-folder local image file (best for public hosting)
         const localCandidates = ['login-bg.jpg', 'login-bg.png', 'login-bg.jpeg', 'login-bg.webp'];
         for (const localUrl of localCandidates) {
             const img = new Image();
-            img.onload = function() { applyExactBg(localUrl); };
+            img.onload = function() {
+                const layer = document.getElementById('exactBgLayer');
+                const container = document.getElementById('loginContainer');
+                if (layer && container && !layer.classList.contains('active')) {
+                    layer.style.backgroundImage = `url("${localUrl}")`;
+                    layer.classList.add('active');
+                    container.classList.add('has-exact-bg');
+                }
+            };
             img.src = localUrl;
         }
 
+        // Priority 4: Extract direct link from EXACT_BG_IMAGE_URL
         if (EXACT_BG_IMAGE_URL) {
-            const direct = await resolveImgBBViewerLink(EXACT_BG_IMAGE_URL);
+            const direct = await tryExtractDirectUrl(EXACT_BG_IMAGE_URL);
             if (direct) {
                 localStorage.setItem('RIP_DPL_RESOLVED_BG_DIRECT', direct);
-                const img = new Image();
-                img.onload = function() { applyExactBg(direct); };
-                img.src = direct;
+                applyExactBg(direct);
+                return;
             }
+            // Priority 5: Direct Microlink image redirect (works even without CORS!)
+            const microlinkEmbed = 'https://api.microlink.io/?url=' + encodeURIComponent(EXACT_BG_IMAGE_URL) + '&embed=image.url';
+            applyExactBg(microlinkEmbed);
         }
     }
 
@@ -1437,7 +1240,7 @@
 
     const ADMIN_WHATSAPP_NUMBERS = ['8801844608734', '8801844665185'];
 
-    // RIP> DPL> Plastic-7.4 বাদ দেওয়া হয়েছে (স্টপ থাকায়)
+    // RIP> DPL> Plastic-7.4 বাদ দেওয়া হয়েছে
     const DEPARTMENT_IC_MAP = {
         'RIP> DPL> Plastic-3': { ic: 'Mr. Arif', photo: 'https://i.ibb.co/1Ym6W0F3/Whats-App-Image-2026-07-12-at-9-28-51-AM.jpg' },
         'RIP> DPL> Plastic-6.1': { ic: 'Mr. Hazrat', photo: 'https://i.ibb.co/Fbbr332F/Whats-App-Image-2026-07-12-at-9-28-51-AM.jpg' },
@@ -1481,7 +1284,7 @@
     ];
 
     // =============================================================
-    // NO DEMAND POPUP CONFIG (Fixed Table)
+    // NO DEMAND POPUP CONFIG
     // =============================================================
     const MC_SIZE_OPTIONS = ['90', '120', '160', '250', '265', '270', '280', '330', '370', '380', '428', '460', '470', '500', '530', '800', 'IMB', 'BM'];
     let noDemandData = {};
@@ -2261,7 +2064,7 @@
     }
 
     // =============================================================
-    // NO DEMAND POPUP (Fixed MC Size Table)
+    // NO DEMAND POPUP
     // =============================================================
     function openNoDemandPopup() {
         window._noDemandTargetField = 'noDemandQty';
