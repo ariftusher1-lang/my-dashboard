@@ -1552,332 +1552,314 @@
             renderPerformanceOverview();
             renderRawData(data);
         }
+// ============================================================
+// DEPARTMENT WISE PERFORMANCE OVERVIEW RENDERER (FIXED)
+// ============================================================
+function renderPerformanceOverview() {
+    const container = document.getElementById('perfOverviewContainer');
+    if (!container) return;
 
-        // ============================================================
-        // DEPARTMENT WISE PERFORMANCE OVERVIEW RENDERER
-        // ============================================================
-        function renderPerformanceOverview() {
-            const container = document.getElementById('perfOverviewContainer');
-            if (!container) return;
+    const selectedDept = document.getElementById('perfDeptFilter') ? document.getElementById('perfDeptFilter').value : 'All';
+    const yearVal = document.getElementById('perfYearFilter') ? document.getElementById('perfYearFilter').value : '';
+    const monthVal = document.getElementById('perfMonthFilter') ? document.getElementById('perfMonthFilter').value : '';
+    const dateVal = document.getElementById('perfDateFilter') ? document.getElementById('perfDateFilter').value : '';
 
-            const selectedDept = document.getElementById('perfDeptFilter') ? document.getElementById('perfDeptFilter').value : 'All';
-            const yearVal = document.getElementById('perfYearFilter') ? document.getElementById('perfYearFilter').value : '';
-            const monthVal = document.getElementById('perfMonthFilter') ? document.getElementById('perfMonthFilter').value : '';
-            const dateVal = document.getElementById('perfDateFilter') ? document.getElementById('perfDateFilter').value : '';
+    const now = new Date();
+    const todayISO = now.toLocaleDateString('en-CA');
+    const endDate = new Date(todayISO + 'T00:00:00');
 
-            const now = new Date();
-            const todayISO = now.toLocaleDateString('en-CA');
-            const endDate = new Date(todayISO + 'T00:00:00');
+    let rangeStartISO = '';
+    let rangeEndISO = todayISO;
+    let rangeLabel = 'Last 7 Days';
 
-            let rangeStartISO = '';
-            let rangeEndISO = todayISO;
-            let rangeLabel = 'Last 7 Days';
+    if (perfRangeMode === '7d') {
+        const start = new Date(endDate);
+        start.setDate(start.getDate() - 6);
+        rangeStartISO = start.toLocaleDateString('en-CA');
+        rangeLabel = 'Last 7 Days';
+    } else if (perfRangeMode === '15d') {
+        const start = new Date(endDate);
+        start.setDate(start.getDate() - 14);
+        rangeStartISO = start.toLocaleDateString('en-CA');
+        rangeLabel = 'Last 15 Days';
+    } else if (perfRangeMode === '21d') {
+        const start = new Date(endDate);
+        start.setDate(start.getDate() - 20);
+        rangeStartISO = start.toLocaleDateString('en-CA');
+        rangeLabel = 'Last 21 Days';
+    } else if (perfRangeMode === 'month') {
+        const y = yearVal || String(now.getFullYear());
+        const m = monthVal || String(now.getMonth() + 1).padStart(2, '0');
+        rangeStartISO = `${y}-${m}-01`;
+        rangeEndISO = `${y}-${m}-31`;
+        rangeLabel = 'Month';
+    } else {
+        rangeLabel = 'Custom';
+    }
 
-            if (perfRangeMode === '7d') {
-                const start = new Date(endDate);
-                start.setDate(start.getDate() - 6);
-                rangeStartISO = start.toLocaleDateString('en-CA');
-                rangeLabel = 'Last 7 Days';
-            } else if (perfRangeMode === '15d') {
-                const start = new Date(endDate);
-                start.setDate(start.getDate() - 14);
-                rangeStartISO = start.toLocaleDateString('en-CA');
-                rangeLabel = 'Last 15 Days';
-            } else if (perfRangeMode === '21d') {
-                const start = new Date(endDate);
-                start.setDate(start.getDate() - 20);
-                rangeStartISO = start.toLocaleDateString('en-CA');
-                rangeLabel = 'Last 21 Days';
-            } else if (perfRangeMode === 'month') {
-                const y = yearVal || String(now.getFullYear());
-                const m = monthVal || String(now.getMonth() + 1).padStart(2, '0');
-                rangeStartISO = `${y}-${m}-01`;
-                rangeEndISO = `${y}-${m}-31`;
-                rangeLabel = 'Month';
+    // ---- ধাপ ১: রো ফিল্টার ----
+    const matchedRows = allData.filter(row => {
+        const rowDept = getVal(row, ['Department', 'department']);
+        if (!rowDept) return false;
+
+        if (selectedDept !== 'All') {
+            const aliases = DEPT_MAP[selectedDept] || [selectedDept];
+            if (!aliases.includes(rowDept)) return false;
+        }
+
+        const iso = getRowDateISO(row);
+        if (!iso) return false;
+
+        if (perfRangeMode === 'custom') {
+            if (dateVal) {
+                if (iso !== dateVal) return false;
             } else {
-                rangeLabel = 'Custom';
+                if (yearVal && iso.slice(0, 4) !== yearVal) return false;
+                if (monthVal && iso.slice(5, 7) !== monthVal) return false;
             }
+        } else {
+            if (iso < rangeStartISO || iso > rangeEndISO) return false;
+        }
+        return true;
+    });
 
-            const matchedRows = allData.filter(row => {
-                const rowDept = getVal(row, ['Department', 'department']);
-                if (!rowDept) return false;
+    // ---- ধাপ ২: দিন অনুযায়ী ডেটা একত্রীকরণ ----
+    // প্রতিটি তারিখের জন্য Day+Night একত্রে যোগ (দুইবার নয়), প্রতিটি ডিপার্টমেন্ট আলাদা ট্র্যাক
+    const dateDeptMap = {};   // { "2026-12-17": { "Plastic-1": { mcRunning, mcStopped, totalMC, ... } } }
 
-                if (selectedDept !== 'All') {
-                    const aliases = DEPT_MAP[selectedDept] || [selectedDept];
-                    if (!aliases.includes(rowDept)) return false;
-                }
+    matchedRows.forEach(r => {
+        const iso = getRowDateISO(r);
+        const dept = getVal(r, ['Department', 'department']) || 'Unknown';
 
-                const iso = getRowDateISO(row);
-                if (!iso) return false;
+        if (!dateDeptMap[iso]) dateDeptMap[iso] = {};
+        if (!dateDeptMap[iso][dept]) {
+            dateDeptMap[iso][dept] = {
+                mcRunning: 0,
+                mcStopped: 0,
+                totalMC: 0,
+                noDemand: 0,
+                moldProblem: 0,
+                mpShort: 0,
+                moldChange: 0,
+                hrPresent: 0,
+                hrAbsent: 0,
+                hrLeave: 0,
+                _seenShifts: new Set()   // একই শিফট দুইবার এলে ডুপ্লিকেট এড়াতে
+            };
+        }
+        const cell = dateDeptMap[iso][dept];
 
-                if (perfRangeMode === 'custom') {
-                    if (dateVal) {
-                        if (iso !== dateVal) return false;
-                    } else {
-                        if (yearVal && iso.slice(0, 4) !== yearVal) return false;
-                        if (monthVal && iso.slice(5, 7) !== monthVal) return false;
-                    }
-                } else {
-                    if (iso < rangeStartISO || iso > rangeEndISO) return false;
-                }
-                return true;
-            });
+        // একই (তারিখ, ডিপার্টমেন্ট, শিফট) দুইবার থাকলে দ্বিতীয়বার গণনা করব না
+        const shift = getVal(r, ['Shift', 'shift']) || '—';
+        const shiftKey = String(shift).toLowerCase();
+        if (cell._seenShifts.has(shiftKey)) return;
+        cell._seenShifts.add(shiftKey);
 
-            const dayMap = {};
-            matchedRows.forEach(r => {
-                const iso = getRowDateISO(r);
-                if (!dayMap[iso]) {
-                    dayMap[iso] = {
-                        date: iso,
-                        mcRunning: 0,
-                        mcStopped: 0,
-                        totalMC: 0,
-                        noDemand: 0,
-                        moldProblem: 0,
-                        mpShort: 0,
-                        moldChange: 0,
-                        hrPresent: 0,
-                        hrAbsent: 0,
-                        hrLeave: 0
-                    };
-                }
-                const dept = getVal(r, ['Department', 'department']);
-                const totalMCVal = FIXED_MC_QTY[dept] !== undefined ? FIXED_MC_QTY[dept] : getNum(r, ['Total MC', 'totalMC']);
-                dayMap[iso].mcRunning += getNum(r, ['MC Running', 'mcRunning']);
-                dayMap[iso].mcStopped += getNum(r, ['MC Stopped', 'mcStopped']);
-                dayMap[iso].totalMC += totalMCVal;
-                dayMap[iso].noDemand += parseNoDemandTotal(getVal(r, NO_DEMAND_SIZE_KEYS));
-                dayMap[iso].moldProblem += getNum(r, ['Mold Problem', 'moldProblem']);
-                dayMap[iso].mpShort += getNum(r, ['MP Short', 'mpShort']);
-                dayMap[iso].moldChange += getNum(r, ['Mold Change', 'moldChange']);
-                dayMap[iso].hrPresent += getNum(r, ['Total HR', 'totalHR']);
-                dayMap[iso].hrAbsent += getNum(r, ['Absent Employee', 'absentEmployee']);
-                dayMap[iso].hrLeave += getNum(r, ['Leave Employee', 'leaveEmployee']);
-            });
+        const totalMCVal = FIXED_MC_QTY[dept] !== undefined
+            ? FIXED_MC_QTY[dept]
+            : getNum(r, ['Total MC', 'totalMC']);
 
-            const dayEntries = Object.values(dayMap).sort((a, b) => a.date.localeCompare(b.date));
-            const dayCount = dayEntries.length;
+        cell.mcRunning   += getNum(r, ['MC Running', 'mcRunning']);
+        cell.mcStopped   += getNum(r, ['MC Stopped', 'mcStopped']);
+        cell.totalMC     = Math.max(cell.totalMC, totalMCVal);  // ✅ একবারই, দ্বিগুণ নয়
+        cell.noDemand    += parseNoDemandTotal(getVal(r, NO_DEMAND_SIZE_KEYS));
+        cell.moldProblem += getNum(r, ['Mold Problem', 'moldProblem']);
+        cell.mpShort     += getNum(r, ['MP Short', 'mpShort']);
+        cell.moldChange  += getNum(r, ['Mold Change', 'moldChange']);
+        cell.hrPresent   += getNum(r, ['Total HR', 'totalHR']);
+        cell.hrAbsent    += getNum(r, ['Absent Employee', 'absentEmployee']);
+        cell.hrLeave     += getNum(r, ['Leave Employee', 'leaveEmployee']);
+    });
 
-            let totalMcRunning = 0, totalMcStopped = 0, totalMC = 0, totalNoDemand = 0;
-            let totalMoldProblem = 0, totalMpShort = 0, totalMoldChange = 0;
-            let totalHrPresent = 0, totalHrAbsent = 0, totalHrLeave = 0;
+    // ---- ধাপ ৩: প্রতিটি তারিখের মোট (সব ডিপার্টমেন্ট মিলিয়ে) ----
+    const dayTotals = {};   // { "2026-12-17": { mcRunning, mcStopped, totalMC, ... } }
 
-            dayEntries.forEach(d => {
-                totalMcRunning += d.mcRunning;
-                totalMcStopped += d.mcStopped;
-                totalMC += d.totalMC;
-                totalNoDemand += d.noDemand;
-                totalMoldProblem += d.moldProblem;
-                totalMpShort += d.mpShort;
-                totalMoldChange += d.moldChange;
-                totalHrPresent += d.hrPresent;
-                totalHrAbsent += d.hrAbsent;
-                totalHrLeave += d.hrLeave;
-            });
+    Object.keys(dateDeptMap).forEach(iso => {
+        const depts = dateDeptMap[iso];
+        let dayTotal = {
+            mcRunning: 0, mcStopped: 0, totalMC: 0, noDemand: 0,
+            moldProblem: 0, mpShort: 0, moldChange: 0,
+            hrPresent: 0, hrAbsent: 0, hrLeave: 0
+        };
+        Object.keys(depts).forEach(dept => {
+            const c = depts[dept];
+            dayTotal.mcRunning   += c.mcRunning;
+            dayTotal.mcStopped   += c.mcStopped;
+            dayTotal.totalMC     += c.totalMC;
+            dayTotal.noDemand    += c.noDemand;
+            dayTotal.moldProblem += c.moldProblem;
+            dayTotal.mpShort     += c.mpShort;
+            dayTotal.moldChange  += c.moldChange;
+            dayTotal.hrPresent   += c.hrPresent;
+            dayTotal.hrAbsent    += c.hrAbsent;
+            dayTotal.hrLeave     += c.hrLeave;
+        });
+        dayTotals[iso] = dayTotal;
+    });
 
-            const avgMcRunning = dayCount > 0 ? (totalMcRunning / dayCount) : 0;
-            const avgMcStopped = dayCount > 0 ? (totalMcStopped / dayCount) : 0;
-            const avgNoDemand = dayCount > 0 ? (totalNoDemand / dayCount) : 0;
-            const avgMoldProblem = dayCount > 0 ? (totalMoldProblem / dayCount) : 0;
-            const avgMpShort = dayCount > 0 ? (totalMpShort / dayCount) : 0;
-            const avgMoldChange = dayCount > 0 ? (totalMoldChange / dayCount) : 0;
-            const avgHrPresent = dayCount > 0 ? (totalHrPresent / dayCount) : 0;
-            const avgHrAbsent = dayCount > 0 ? (totalHrAbsent / dayCount) : 0;
+    // ---- ধাপ ৪: গড় হিসাব ----
+    const allDates = Object.keys(dayTotals).sort();
+    const daysWithData = allDates.length;
 
-            const avgRunPct = totalMC > 0 ? Math.min((totalMcRunning / totalMC) * 100, 100) : 0;
-            const avgStopPct = totalMC > 0 ? Math.min((totalMcStopped / totalMC) * 100, 100) : 0;
-            const avgMpShortPct = totalMC > 0 ? Math.min((totalMpShort / totalMC) * 100, 100) : 0;
-            const presentPct = (totalHrPresent + totalHrAbsent) > 0 ? (totalHrPresent / (totalHrPresent + totalHrAbsent)) * 100 : 0;
-            const absentPct = (totalHrPresent + totalHrAbsent) > 0 ? (totalHrAbsent / (totalHrPresent + totalHrAbsent)) * 100 : 0;
+    let sumMC       = 0, sumMCStopped = 0, sumTotalMC = 0, sumNoDemand = 0;
+    let sumMoldProb = 0, sumMPShort   = 0, sumMoldChg = 0;
+    let sumHR       = 0, sumHRAbsent  = 0, sumHRLeave  = 0;
 
-            const maxNoDemandScale = Math.max(avgNoDemand, 1);
-            const maxMoldProbScale = Math.max(avgMoldProblem, 1);
-            const maxMoldChangeScale = Math.max(avgMoldChange, 1);
+    allDates.forEach(iso => {
+        const d = dayTotals[iso];
+        sumMC        += d.mcRunning;
+        sumMCStopped += d.mcStopped;
+        sumTotalMC   += d.totalMC;
+        sumNoDemand  += d.noDemand;
+        sumMoldProb  += d.moldProblem;
+        sumMPShort   += d.mpShort;
+        sumMoldChg   += d.moldChange;
+        sumHR        += d.hrPresent;
+        sumHRAbsent  += d.hrAbsent;
+        sumHRLeave   += d.hrLeave;
+    });
 
-            const deptDisplayText = selectedDept === 'All' ? 'All Departments' : selectedDept;
-            const periodSubText = perfRangeMode === 'custom'
-                ? (dateVal ? dateVal : ((yearVal || 'All') + (monthVal ? '-' + monthVal : '')))
-                : rangeLabel;
+    const safeDays   = daysWithData > 0 ? daysWithData : 1;
+    const avgMC      = sumMC / safeDays;
+    const avgTotalMC = sumTotalMC / safeDays;
+    const avgRunPct  = avgTotalMC > 0 ? (avgMC / avgTotalMC) * 100 : 0;
+    const avgNoDemand = sumNoDemand / safeDays;
+    const avgStopped = sumMCStopped / safeDays;
 
-            const circumference = 2 * Math.PI * 82;
-            const strokeDash = (avgRunPct / 100) * circumference;
-            const strokeGap = circumference - strokeDash;
+    // ---- ধাপ ৫: ডিপার্টমেন্টভিত্তিক গড় (বিভাগের গড় %) ----
+    const deptAvgMap = {};   // { dept: { sumRunning, sumTotalMC, sumPct, days } }
+    allDates.forEach(iso => {
+        Object.keys(dateDeptMap[iso]).forEach(dept => {
+            const c = dateDeptMap[iso][dept];
+            if (!deptAvgMap[dept]) deptAvgMap[dept] = { sumRunning: 0, sumTotalMC: 0, days: 0 };
+            deptAvgMap[dept].sumRunning += c.mcRunning;
+            deptAvgMap[dept].sumTotalMC += c.totalMC;
+            deptAvgMap[dept].days += 1;
+        });
+    });
+    Object.keys(deptAvgMap).forEach(dept => {
+        const x = deptAvgMap[dept];
+        x.avgRunning = x.days > 0 ? x.sumRunning / x.days : 0;
+        x.avgTotalMC = x.days > 0 ? x.sumTotalMC / x.days : 0;
+        x.avgPct     = x.avgTotalMC > 0 ? (x.avgRunning / x.avgTotalMC) * 100 : 0;
+    });
 
-            const html = `
-                <div class="perf-overview-card">
-                    <div class="perf-card-top">
-                        <div class="perf-card-top-left">
-                            <div class="perf-card-icon">📈</div>
-                            <h3>${deptDisplayText} — Performance Overview</h3>
-                        </div>
-                        <div class="perf-card-top-right">
-                            <span class="perf-pill">📅 ${periodSubText}</span>
-                            <span class="perf-pill teal">✅ Total ${dayCount} Active Days</span>
-                            <span class="perf-pill">📋 ${matchedRows.length} Entries</span>
-                        </div>
-                    </div>
+    // ---- ধাপ ৬: রেন্ডার ----
+    if (daysWithData === 0) {
+        container.innerHTML = '<div class="no-data">এই রেঞ্জে কোনো ডেটা নেই।</div>';
+        return;
+    }
 
-                    <div class="perf-main-grid">
-                        <div class="perf-donut-box">
-                            <svg class="perf-donut-svg" viewBox="0 0 200 200">
-                                <circle cx="100" cy="100" r="82" fill="none" stroke="#e2e8f0" stroke-width="16"/>
-                                <circle cx="100" cy="100" r="82" fill="none" stroke="#0d9488" stroke-width="16"
-                                        stroke-linecap="round"
-                                        stroke-dasharray="${strokeDash.toFixed(1)} ${strokeGap.toFixed(1)}"/>
-                            </svg>
-                            <div class="perf-donut-center">
-                                <span class="donut-label">Avg MC Running</span>
-                                <span class="donut-val">${avgRunPct.toFixed(1)}%</span>
-                            </div>
-                            <div class="perf-donut-sub">⏱️ ${rangeLabel} ${selectedDept === 'All' ? '(All Dept)' : ''}</div>
-                        </div>
+    const fmt = (n, d) => (isNaN(n) ? '0' : Number(n).toFixed(d === undefined ? 1 : d));
+    const fmtInt = n => Math.round(n || 0);
 
-                        <div class="perf-bars-box">
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#0d9488;">⚙️</span>
-                                    <span>Average MC Running (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min(avgRunPct, 100)}%; background:linear-gradient(90deg,#14b8a6,#0d9488);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgMcRunning.toFixed(1)} Nos <strong>${avgRunPct.toFixed(1)}%</strong></div>
-                            </div>
+    const runColor = avgRunPct >= 85 ? 'green' : (avgRunPct >= 70 ? 'yellow' : 'red');
+    const runLabel = avgRunPct >= 85 ? 'ভালো' : (avgRunPct >= 70 ? 'মাঝারি' : 'কম');
 
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#dc2626;">🛑</span>
-                                    <span>Average MC Stopped (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min(avgStopPct, 100)}%; background:linear-gradient(90deg,#f87171,#dc2626);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgMcStopped.toFixed(1)} Nos <strong>${avgStopPct.toFixed(1)}%</strong></div>
-                            </div>
+    // ডিপার্টমেন্টভিত্তিক রো (গড় % অনুযায়ী সাজানো)
+    const deptRows = Object.keys(deptAvgMap).sort((a, b) => deptAvgMap[b].avgPct - deptAvgMap[a].avgPct);
+    const maxAvgPct = deptRows.length > 0 ? Math.max(...deptRows.map(d => deptAvgMap[d].avgPct), 1) : 1;
 
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#b45309;">👷</span>
-                                    <span>Avg MC Stopped For Manpower Short (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min(avgMpShortPct, 100)}%; background:linear-gradient(90deg,#f59e0b,#b45309);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgMpShort.toFixed(1)} Nos</div>
-                            </div>
-
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#7c3aed;">📦</span>
-                                    <span>Average No Demand MC (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min((avgNoDemand / maxNoDemandScale) * 100, 100)}%; background:linear-gradient(90deg,#a78bfa,#7c3aed);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgNoDemand.toFixed(1)} Nos</div>
-                            </div>
-
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#f59e0b;">🔧</span>
-                                    <span>Average Mold Problem (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min((avgMoldProblem / maxMoldProbScale) * 100, 100)}%; background:linear-gradient(90deg,#fbbf24,#f59e0b);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgMoldProblem.toFixed(1)} Nos</div>
-                            </div>
-
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#0284c7;">🔄</span>
-                                    <span>Average Mold Change (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min((avgMoldChange / maxMoldChangeScale) * 100, 100)}%; background:linear-gradient(90deg,#38bdf8,#0284c7);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgMoldChange.toFixed(1)} Nos</div>
-                            </div>
-
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#16a34a;">👥</span>
-                                    <span>Average HR Present (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min(presentPct, 100)}%; background:linear-gradient(90deg,#4ade80,#16a34a);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgHrPresent.toFixed(1)} Nos <strong>${presentPct.toFixed(1)}%</strong></div>
-                            </div>
-
-                            <div class="perf-bar-row">
-                                <div class="perf-bar-left">
-                                    <span class="perf-bar-badge" style="background:#e11d48;">🚫</span>
-                                    <span>Average HR Absent (Nos)</span>
-                                </div>
-                                <div class="perf-bar-track">
-                                    <div class="perf-bar-fill" style="width:${Math.min(absentPct, 100)}%; background:linear-gradient(90deg,#fb7185,#e11d48);"></div>
-                                </div>
-                                <div class="perf-bar-right">${avgHrAbsent.toFixed(1)} Nos <strong>${absentPct.toFixed(1)}%</strong></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bottom KPI Grid -->
-                    <div class="perf-kpi-grid">
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val">${avgMcRunning.toFixed(1)}</div>
-                            <div class="perf-kpi-label">⚙️ ${rangeLabel} Average<br>MC Running (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val red">${avgMcStopped.toFixed(1)}</div>
-                            <div class="perf-kpi-label">🛑 ${rangeLabel} Average<br>MC Stopped (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val orange">${avgMpShort.toFixed(1)}</div>
-                            <div class="perf-kpi-label">👷 ${rangeLabel} Average MC Stopped<br>For Manpower Short (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val purple">${avgNoDemand.toFixed(1)}</div>
-                            <div class="perf-kpi-label">📦 ${rangeLabel} Average<br>No Demand MC (Nos)</div>
-                        </div>
-
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val orange">${avgMoldProblem.toFixed(1)}</div>
-                            <div class="perf-kpi-label">🔧 ${rangeLabel} Average<br>Mold Problem (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val blue">${totalMoldChange.toFixed(0)}</div>
-                            <div class="perf-kpi-label">🔄 ${rangeLabel} Total<br>Mold Change (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val blue">${avgMoldChange.toFixed(1)}</div>
-                            <div class="perf-kpi-label">📊 ${rangeLabel} Average<br>Mold Change (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val">${avgHrPresent.toFixed(1)}</div>
-                            <div class="perf-kpi-label">👥 ${rangeLabel} Average<br>HR Present (Nos)</div>
-                        </div>
-
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val red">${avgHrAbsent.toFixed(1)}</div>
-                            <div class="perf-kpi-label">🚫 ${rangeLabel} Average<br>HR Absent (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val blue">${totalHrPresent.toFixed(0)}</div>
-                            <div class="perf-kpi-label">👥 ${rangeLabel} Total<br>HR Present (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val red">${totalHrAbsent.toFixed(0)}</div>
-                            <div class="perf-kpi-label">👥 ${rangeLabel} Total<br>HR Absent (Nos)</div>
-                        </div>
-                        <div class="perf-kpi-item">
-                            <div class="perf-kpi-val orange">${avgMpShort.toFixed(1)}</div>
-                            <div class="perf-kpi-label">⚡ Average MC Stopped For<br>Manpower Short (Nos)</div>
-                        </div>
-                    </div>
+    const deptBarsHtml = deptRows.map((dept, i) => {
+        const x = deptAvgMap[dept];
+        const pct = x.avgPct;
+        const barColor = pct >= 85 ? '#10b981' : (pct >= 70 ? '#f59e0b' : '#ef4444');
+        const widthPct = maxAvgPct > 0 ? (pct / maxAvgPct) * 100 : 0;
+        return `
+            <div class="perf-bar-row">
+                <div class="perf-bar-left">
+                    <span class="perf-bar-badge" style="background:${barColor};">${i + 1}</span>
+                    <span>${dept}</span>
                 </div>
-            `;
+                <div class="perf-bar-track">
+                    <div class="perf-bar-fill" style="width:${widthPct.toFixed(1)}%; background:${barColor};"></div>
+                </div>
+                <div class="perf-bar-right">
+                    ${fmt(pct, 1)}% <strong>(${fmtInt(x.avgRunning)}/${fmtInt(x.avgTotalMC)})</strong>
+                </div>
+            </div>`;
+    }).join('');
+
+    // ডোনাট
+    const donutSize = 185;
+    const donutR = 70;
+    const donutC = 2 * Math.PI * donutR;
+    const dashOffset = donutC * (1 - Math.min(avgRunPct, 100) / 100);
+
+    container.innerHTML = `
+        <div class="perf-overview-card">
+            <div class="perf-card-top">
+                <div class="perf-card-top-left">
+                    <div class="perf-card-icon">📈</div>
+                    <h3>${selectedDept === 'All' ? 'সব ডিপার্টমেন্ট' : selectedDept} — ${rangeLabel} গড়</h3>
+                </div>
+                <div class="perf-card-top-right">
+                    <span class="perf-pill teal">📅 ${daysWithData} দিনের ডেটা</span>
+                    <span class="perf-pill">🕒 ${rangeLabel}</span>
+                </div>
+            </div>
+
+            <div class="perf-main-grid">
+                <div class="perf-donut-box">
+                    <svg class="perf-donut-svg" viewBox="0 0 ${donutSize} ${donutSize}">
+                        <circle cx="${donutSize / 2}" cy="${donutSize / 2}" r="${donutR}"
+                                fill="none" stroke="#e2e8f0" stroke-width="18"/>
+                        <circle cx="${donutSize / 2}" cy="${donutSize / 2}" r="${donutR}"
+                                fill="none" stroke="#0d9488" stroke-width="18"
+                                stroke-linecap="round"
+                                stroke-dasharray="${donutC}"
+                                stroke-dashoffset="${dashOffset}"
+                                style="transition: stroke-dashoffset 0.6s ease;"/>
+                    </svg>
+                    <div class="perf-donut-center">
+                        <span class="donut-label">গড় Running %</span>
+                        <span class="donut-val">${fmt(avgRunPct, 1)}%</span>
+                    </div>
+                    <div class="perf-donut-sub">${runLabel} — দিনে গড় ${fmtInt(avgMC)} / ${fmtInt(avgTotalMC)} MC</div>
+                </div>
+
+                <div class="perf-bars-box">
+                    ${deptBarsHtml || '<div class="no-data">কোনো ডিপার্টমেন্ট ডেটা নেই</div>'}
+                </div>
+            </div>
+
+            <div class="perf-kpi-grid">
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val">${fmt(avgMC, 1)}</div>
+                    <div class="perf-kpi-label">গড় MC Running (Nos)</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val blue">${fmt(avgTotalMC, 1)}</div>
+                    <div class="perf-kpi-label">গড় Total MC (Nos)</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val orange">${fmt(avgNoDemand, 1)}</div>
+                    <div class="perf-kpi-label">গড় No Demand (Nos)</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val red">${fmt(avgStopped, 1)}</div>
+                    <div class="perf-kpi-label">গড় MC Stopped (Nos)</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val purple">${fmt(sumHR / safeDays, 1)}</div>
+                    <div class="perf-kpi-label">গড় HR Present</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val red">${fmt(sumHRAbsent / safeDays, 1)}</div>
+                    <div class="perf-kpi-label">গড় HR Absent</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val orange">${fmt(sumHRLeave / safeDays, 1)}</div>
+                    <div class="perf-kpi-label">গড় HR Leave</div>
+                </div>
+                <div class="perf-kpi-item">
+                    <div class="perf-kpi-val">${fmt(sumMoldProb / safeDays, 1)}</div>
+                    <div class="perf-kpi-label">গড় Mold Problem</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
             container.innerHTML = html;
 
             window._perfExportData = {
