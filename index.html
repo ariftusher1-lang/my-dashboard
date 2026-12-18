@@ -375,11 +375,22 @@
             <div id="hrisStatusBox" style="display:none; margin-bottom:14px; padding:11px 14px; border-radius:9px; font-size:13.5px; font-weight:700; line-height:1.55; text-align:center; border:2px solid; border-left-width:4px;">
                 <span id="hrisStatusText"></span>
             </div>
+
+            <!-- Auto Staff Info Box -->
+            <div id="staffInfoBox" style="display:none; margin-bottom:14px; padding:12px 14px; border-radius:9px; background:rgba(37,99,235,0.14); border:1px solid rgba(96,165,250,0.45); border-left:4px solid #60a5fa;">
+                <div style="font-size:11.5px; color:#93c5fd; font-weight:700; margin-bottom:6px;">👤 Staff Information</div>
+                <div style="font-size:13.5px; color:#ffffff; font-weight:700; margin-bottom:3px;" id="staffInfoName">-</div>
+                <div style="font-size:12px; color:#cbd5e1; margin-bottom:2px;" id="staffInfoDesig">-</div>
+                <div style="font-size:12px; color:#cbd5e1;" id="staffInfoDept">-</div>
+            </div>
+
             <form id="hrisLoginForm" onsubmit="return handleHrisLogin(event)">
                 <label class="field-label" for="hrisStaffId">🆔 Staff ID (HRIS)</label>
                 <div class="input-group">
                     <i class="fas fa-id-card"></i>
-                    <input type="text" id="hrisStaffId" placeholder="আপনার HRIS Staff ID লিখুন" autocomplete="off" required>
+                    <input type="text" id="hrisStaffId" placeholder="আপনার HRIS Staff ID লিখুন"
+                           autocomplete="off" required
+                           oninput="onHrisStaffIdInput(this.value)">
                 </div>
                 <label class="field-label" for="hrisPassword">🔒 পাসওয়ার্ড</label>
                 <div class="input-group">
@@ -482,10 +493,7 @@
                 <div class="row">
                     <div><label>তারিখ (Date) <span class="required-star">*</span></label><input type="date" id="entryDate" required></div>
                     <div><label>শিফট (Shift) <span class="required-star">*</span> <span class="auto-shift-indicator" id="autoShiftIndicator">⏰ অটো</span></label>
-                        <select id="shift" required>
-                            <option value="Day">Day</option>
-                            <option value="Night">Night</option>
-                        </select>
+                        <select id="shift" required><option value="Day">Day</option><option value="Night">Night</option></select>
                     </div>
                     <div><label>ডিপার্টমেন্ট <span class="required-star">*</span></label>
                         <select id="department" required><option value="">-- সিলেক্ট করুন --</option></select>
@@ -803,33 +811,128 @@
     const SESSION_KEY = "RIP-DPL_logged_in";
 
     // =============================================================
-    // HRIS STAFF ID CREDENTIALS (আপনার Excel User Master List থেকে)
+    // HRIS STAFF DATA (Excel থেকে — Access Control সহ)
+    // access: true = অনুমতি আছে, false = অনুমতি নেই
     // =============================================================
-    const HRIS_STAFF_CREDENTIALS = {
-        'S134025': 'S134025', '573352': '573352', '556648': '556648',
-        '573350': '573350', '576878': '576878', 'S209362': 'S209362',
-        '177978': '177978', '513951': '513951', '64686': '64686',
-        '1020722708': '1020722708', '333152': '333152', '1020732079': '1020732079',
-        '573364': '573364', '303048': '303048', '177984': '177984', '117241': '117241',
-        '292152': '292152', '513955': '513955', '194796': '194796', '513956': '513956', '177983': '177983',
-        '81115': '81115', '214820': '214820',
-        '573348': '573348',
-        '72599': '72599', '1020703989': '1020703989', '1020718679': '1020718679',
-        '1020712613': '1020712613', '1020736301': '1020736301',
-        '317670': '317670', '513950': '513950', '177982': '177982', '303804': '303804', '580905': '580905',
-        '47812': '47812', '61228': '61228', '1020720385': '1020720385',
-        '192883': '192883', '1020704623': '1020704623', '22610': '22610',
-        '1020723874': '1020723874', '1020710774': '1020710774', 'S153612': 'S153612',
-        '370091': '370091', '513942': '513942', '516340': '516340', '516751': '516751',
-        '370088': '370088', '513946': '513946', '513945': '513945', '1020705305': '1020705305',
-        '1020730632': '1020730632',
-        '177964': '177964', '144866': '144866', '149829': '149829', '573367': '573367',
-        '573363': '573363', '576883': '576883', '573345': '573345', '423346': '423346',
-        'S147124': 'S147124', 'S165937': 'S165937', 'S185080': 'S185080', 'S135179': 'S135179',
-        '107304': '107304', '298402': '298402', '138346': '138346', '409482': '409482', 'S135192': 'S135192',
-        '217225': '217225', '167965': '167965', '1020731149': '1020731149',
-        '194778': '194778', '576885': '576885', '573351': '573351', '576884': '576884', '576879': '576879',
-        '317671': '317671', '554537': '554537', '573360': '573360', '573362': '573362'
+    const HRIS_STAFF_DATA = {
+        // Plastic Packaging-01
+        'S134025': { name: 'Md. Shaheen Alam',      desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-01', pass: 'S134025', access: true },
+        '573352':  { name: 'MD. Abdul Awal',        desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-01', pass: '573352',  access: true },
+        '556648':  { name: 'Masqura Binta Taha',    desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-01', pass: '556648',  access: true },
+        '573350':  { name: 'Md.Rakibul hasan',      desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-01', pass: '573350',  access: true },
+        '576878':  { name: 'Md Biplob Mia',         desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-01', pass: '576878',  access: true },
+        'S209362': { name: 'Md Asif Ali',           desig: 'Assistant Operator',     dept: 'Plastic Packaging-01', pass: 'S209362', access: true },
+
+        // RIP> DPL> Plastic-3
+        '177978':     { name: 'Babul Mia',             desig: 'Assistant Manager',   dept: 'RIP> DPL> Plastic-3', pass: '177978',     access: true },
+        '513951':     { name: 'Md. Abdur Rahman Rony', desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-3', pass: '513951', access: true },
+        '64686':      { name: 'Md. Arifuzzaman',       desig: 'Senior Manager',      dept: 'RIP> DPL> Plastic-3', pass: '64686',      access: true },
+        '1020722708': { name: 'Md. Suruj Ali',         desig: 'General Worker',      dept: 'RIP> DPL> Plastic-3', pass: '1020722708', access: true },
+        '333152':     { name: 'Md. Bipul Sarker',      desig: 'Assistant Manager',   dept: 'RIP> DPL> Plastic-3', pass: '333152',     access: true },
+        '1020732079': { name: 'Md. Forhadul Raton',    desig: 'General Worker',      dept: 'RIP> DPL> Plastic-3', pass: '1020732079', access: true },
+
+        // RIP> DPL> Plastic-7.1
+        '573364': { name: 'Mustakim Billa',      desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-7.1', pass: '573364', access: true },
+        '303048': { name: 'Md. Monirul Islam',   desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-7.1', pass: '303048', access: true },
+        '177984': { name: 'Md. Manir Hossain',   desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-7.1', pass: '177984', access: true },
+        '117241': { name: 'Md. Mojaffar Hossain', desig: 'Assistant Manager',     dept: 'RIP> DPL> Plastic-7.1', pass: '117241', access: true },
+
+        // RIP> DPL> Plastic-7.3
+        '292152': { name: 'Md.Sujon Mia',        desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-7.3', pass: '292152', access: true },
+        '513955': { name: 'Md. Masud Reza',      desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-7.3', pass: '513955', access: true },
+        '194796': { name: 'Md. Rimon Sarker',    desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-7.3', pass: '194796', access: true },
+        '513956': { name: 'Md. Shagor Islam',    desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-7.3', pass: '513956', access: true },
+        '177983': { name: 'Ananta Kumar',        desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-7.3', pass: '177983', access: true },
+
+        // RIP RFL Store
+        '81115':  { name: 'Mithun Chandra Das',  desig: 'Assistant General Manager', dept: 'RIP RFL Store', pass: '81115',  access: true },
+        '214820': { name: 'Md. Nikson',          desig: 'Deputy Manager',           dept: 'RIP RFL Store', pass: '214820', access: true },
+
+        // Plastic Packaging-03
+        '573348': { name: 'Md. Sazzadur Rahman', desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-03', pass: '573348', access: true },
+
+        // Plastics-Recycle & Silo
+        '72599':      { name: 'Md. Rafiqul Islam', desig: 'Assistant Manager', dept: 'Plastics-Recycle & Silo', pass: '72599',      access: true },
+        '1020703989': { name: 'Abu Bokkor Siddik', desig: 'Assistant Officer', dept: 'Plastics-Recycle & Silo', pass: '1020703989', access: true },
+        '1020718679': { name: 'Jafor',             desig: 'Assistant Officer', dept: 'Plastics-Recycle & Silo', pass: '1020718679', access: true },
+        '1020712613': { name: 'Md. Zillu Mondol',  desig: 'Assistant Officer', dept: 'Plastics-Recycle & Silo', pass: '1020712613', access: true },
+        '1020736301': { name: 'Mithun Chandra Roy', desig: 'Operator',          dept: 'Plastics-Recycle & Silo', pass: '1020736301', access: true },
+
+        // RIP> DPL> Plastic-6.2
+        '317670': { name: 'Fuad Islam',          desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-6.2', pass: '317670', access: true },
+        '513950': { name: 'Md. Akram Hossain',   desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-6.2', pass: '513950', access: true },
+        '177982': { name: 'Md. Shamim Ali',      desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-6.2', pass: '177982', access: true },
+        '303804': { name: 'Md. Shojib Hossain',  desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-6.2', pass: '303804', access: true },
+        '580905': { name: 'Azwad Abrar',         desig: 'Trainee Engineer',       dept: 'RIP> DPL> Plastic-6.2', pass: '580905', access: true },
+
+        // Plastic Inventory & Delivery
+        '47812':      { name: 'Faysal Ahmed',      desig: 'Deputy Manager', dept: 'Plastic Inventory & Delivery', pass: '47812',      access: true },
+        '61228':      { name: 'Md. Shariful Islam', desig: 'Officer',        dept: 'Plastic Inventory & Delivery', pass: '61228',      access: true },
+        '1020720385': { name: 'Md. Ohidul Islam',  desig: 'Operator',       dept: 'Plastic Inventory & Delivery', pass: '1020720385', access: true },
+
+        // Corporate sales Production.
+        '192883':     { name: 'Md. Atiqur Rahman', desig: 'Assistant Manager', dept: 'Corporate sales Production.', pass: '192883',     access: true },
+        '1020704623': { name: 'Md.Forhad Hossain', desig: 'Assistant Officer', dept: 'Corporate sales Production.', pass: '1020704623', access: true },
+        '22610':      { name: 'Ranjit Kumar',      desig: 'Officer',           dept: 'Corporate sales Production.', pass: '22610',      access: true },
+
+        // DPL-QA
+        '1020723874': { name: 'Md. Tarek Islam',     desig: 'Assistant Officer',  dept: 'DPL-QA', pass: '1020723874', access: true },
+        '1020710774': { name: 'Md.Faridul Islam',    desig: 'Assistant Officer',  dept: 'DPL-QA', pass: '1020710774', access: true },
+        'S153612':    { name: 'Md Ashikurzzaman',    desig: 'Quality Inspector',  dept: 'DPL-QA', pass: 'S153612',    access: true },
+
+        // Tool Room Maintenance
+        '370091': { name: 'Md. Ruhul Amin',    desig: 'Sub Assistant Engineer', dept: 'Tool Room Maintenance', pass: '370091', access: true },
+        '513942': { name: 'Md. Shakil Ahmed',  desig: 'Sub Assistant Engineer', dept: 'Tool Room Maintenance', pass: '513942', access: true },
+        '516340': { name: 'Md. Jihan',         desig: 'Sub Assistant Engineer', dept: 'Tool Room Maintenance', pass: '516340', access: true },
+        '516751': { name: 'Md. Rayhan Mia',    desig: 'Sub Assistant Engineer', dept: 'Tool Room Maintenance', pass: '516751', access: true },
+
+        // Plastic-Maintenance.
+        '370088':     { name: 'Md. Kamruzzaman',  desig: 'Sub Assistant Engineer', dept: 'Plastic-Maintenance.', pass: '370088',     access: true },
+        '513946':     { name: 'Minhazul Islam',   desig: 'Sub Assistant Engineer', dept: 'Plastic-Maintenance.', pass: '513946',     access: true },
+        '513945':     { name: 'Konok Chandra',    desig: 'Sub Assistant Engineer', dept: 'Plastic-Maintenance.', pass: '513945',     access: true },
+        '1020705305': { name: 'Moynul Islam',     desig: 'Junior Executive',       dept: 'Plastic-Maintenance.', pass: '1020705305', access: true },
+
+        // Product Development & Mold Change
+        '1020730632': { name: 'Md. Sazedul', desig: 'Operator', dept: 'Product Development & Mold Change', pass: '1020730632', access: true },
+
+        // Plastic Packaging-02
+        '177964':  { name: 'Md. Rakib Hasan',      desig: 'Deputy Manager',         dept: 'Plastic Packaging-02', pass: '177964',  access: true },
+        '144866':  { name: 'Selina Akter',         desig: 'Assistant Manager',      dept: 'Plastic Packaging-02', pass: '144866',  access: true },
+        '149829':  { name: 'Shahanaj Akther',      desig: 'Assistant Manager',      dept: 'Plastic Packaging-02', pass: '149829',  access: true },
+        '573367':  { name: 'Mosharof Sordar',      desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-02', pass: '573367',  access: true },
+        '573363':  { name: 'Nayan Chandra Ghosh',  desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-02', pass: '573363',  access: true },
+        '576883':  { name: 'Md.Mehedi Hasan',      desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-02', pass: '576883',  access: true },
+        '573345':  { name: 'Sabana Akter',         desig: 'Sub Assistant Engineer', dept: 'Plastic Packaging-02', pass: '573345',  access: true },
+        '423346':  { name: 'Mst. Riya Khatun',     desig: 'Assistant Operator',     dept: 'Plastic Packaging-02', pass: '423346',  access: true },
+        'S147124': { name: 'Md. Fahim Shahriar',   desig: 'General Worker',         dept: 'Plastic Packaging-02', pass: 'S147124', access: true },
+        'S165937': { name: 'Md Murad Hossen',      desig: 'General Worker',         dept: 'Plastic Packaging-02', pass: 'S165937', access: true },
+        'S185080': { name: 'Rasel Ahmed',          desig: 'General Worker',         dept: 'Plastic Packaging-02', pass: 'S185080', access: true },
+        'S135179': { name: 'Md.Tajrul Islam',      desig: 'General Worker',         dept: 'Plastic Packaging-02', pass: 'S135179', access: true },
+
+        // RIP> DPL> Plastic-6.1
+        '107304':  { name: 'Hazrat Ali',            desig: 'Deputy Manager',         dept: 'RIP> DPL> Plastic-6.1', pass: '107304',  access: true },
+        '298402':  { name: 'Md. Sabbir Ahammed',    desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-6.1', pass: '298402',  access: true },
+        '138346':  { name: 'Antadul Haque',         desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-6.1', pass: '138346',  access: true },
+        '409482':  { name: 'Hasan Shariar',         desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-6.1', pass: '409482',  access: true },
+        'S135192': { name: 'Md.Abdur Rahim Sheikh', desig: 'Assistant Operator',     dept: 'RIP> DPL> Plastic-6.1', pass: 'S135192', access: true },
+
+        // Silicon Project
+        '217225':     { name: 'Md.Abdullah Al Mamun', desig: 'Assistant Manager', dept: 'Silicon Project', pass: '217225',     access: true },
+        '167965':     { name: 'Monju Miah',          desig: 'Assistant Officer', dept: 'Silicon Project', pass: '167965',     access: true },
+        '1020731149': { name: 'Shahin Mia',          desig: 'Operator',          dept: 'Silicon Project', pass: '1020731149', access: true },
+
+        // RIP> DPL> Plastic-1
+        '194778': { name: 'Rubel Islam',         desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-1', pass: '194778', access: true },
+        '576885': { name: 'Naim Siddik',         desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-1', pass: '576885', access: true },
+        '573351': { name: 'Md.Shihab hossen',    desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-1', pass: '573351', access: true },
+        '576884': { name: 'Tapon Kumar',         desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-1', pass: '576884', access: true },
+        '576879': { name: 'ASHADULLAH KHAN',     desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-1', pass: '576879', access: true },
+
+        // RIP> DPL> Plastic-7.2
+        '317671': { name: 'Mustafizur Rahaman',     desig: 'Assistant Manager',      dept: 'RIP> DPL> Plastic-7.2', pass: '317671', access: true },
+        '554537': { name: 'Shuvendu Ronjon Datta',  desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-7.2', pass: '554537', access: true },
+        '573360': { name: 'Shihab Ahmed',           desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-7.2', pass: '573360', access: true },
+        '573362': { name: 'MD. Nazmul Hossain',     desig: 'Sub Assistant Engineer', dept: 'RIP> DPL> Plastic-7.2', pass: '573362', access: true }
     };
 
     let currentLoginMode = 'hris';
@@ -872,6 +975,33 @@
         }
     }
 
+    function onHrisStaffIdInput(val) {
+        const id = String(val || '').trim();
+        const infoBox = document.getElementById('staffInfoBox');
+        const nameEl  = document.getElementById('staffInfoName');
+        const desigEl = document.getElementById('staffInfoDesig');
+        const deptEl  = document.getElementById('staffInfoDept');
+        if (!infoBox) return;
+        if (!id) { infoBox.style.display = 'none'; return; }
+        const rec = HRIS_STAFF_DATA[id];
+        if (!rec) { infoBox.style.display = 'none'; return; }
+
+        nameEl.textContent  = '👤 ' + rec.name;
+        desigEl.textContent = '📋 ' + rec.desig;
+        deptEl.textContent  = '🏢 ' + rec.dept;
+        infoBox.style.display = 'block';
+
+        if (rec.access !== true) {
+            infoBox.style.background = 'rgba(220,38,38,0.16)';
+            infoBox.style.borderColor = '#ef4444';
+            infoBox.style.borderLeft = '4px solid #ef4444';
+        } else {
+            infoBox.style.background = 'rgba(37,99,235,0.14)';
+            infoBox.style.borderColor = 'rgba(96,165,250,0.45)';
+            infoBox.style.borderLeft = '4px solid #60a5fa';
+        }
+    }
+
     async function handleHrisLogin(event) {
         event.preventDefault();
         const staffId = document.getElementById('hrisStaffId').value.trim();
@@ -893,13 +1023,20 @@
 
         await new Promise(r => setTimeout(r, 1400));
 
-        const valid = HRIS_STAFF_CREDENTIALS[staffId] &&
-                      HRIS_STAFF_CREDENTIALS[staffId] === password;
-
-        if (!valid) {
+        const rec = HRIS_STAFF_DATA[staffId];
+        if (!rec || rec.pass !== password) {
             showHrisStatus('❌ Staff ID বা পাসওয়ার্ড সঠিক নয়! আবার চেষ্টা করুন।', 'error');
             errEl.textContent = '❌ Staff ID বা পাসওয়ার্ড সঠিক নয়!';
             speakSmart('দুঃখিত, আপনার স্টাফ আইডি অথবা পাসওয়ার্ড সঠিক নয়, আবার চেষ্টা করুন');
+            btn.disabled = false;
+            btn.textContent = '🔓 যাচাই করে প্রবেশ করুন';
+            return false;
+        }
+
+        if (rec.access !== true) {
+            showHrisStatus('🚫 Access Denied! আপনার এই সিস্টেমে এন্ট্রি দেওয়ার অনুমতি নেই। Admin-এর সাথে যোগাযোগ করুন।', 'error');
+            errEl.textContent = '🚫 Access Denied — অনুমতি নেই!';
+            speakSmart('দুঃখিত, আপনার এই সিস্টেমে এন্ট্রি দেওয়ার অনুমতি নেই, অ্যাডমিনের সাথে যোগাযোগ করুন');
             btn.disabled = false;
             btn.textContent = '🔓 যাচাই করে প্রবেশ করুন';
             return false;
@@ -915,6 +1052,9 @@
         }
         sessionStorage.setItem(SESSION_KEY, 'true');
         sessionStorage.setItem('RIP_DPL_hris_staff_id', staffId);
+        sessionStorage.setItem('RIP_DPL_hris_name', rec.name);
+        sessionStorage.setItem('RIP_DPL_hris_desig', rec.desig);
+        sessionStorage.setItem('RIP_DPL_hris_dept', rec.dept);
 
         await new Promise(r => setTimeout(r, 1200));
 
@@ -931,7 +1071,10 @@
             const savedStaff = localStorage.getItem('RIP_DPL_hris_staff');
             if (savedStaff) {
                 const idInput = document.getElementById('hrisStaffId');
-                if (idInput) idInput.value = savedStaff;
+                if (idInput) {
+                    idInput.value = savedStaff;
+                    onHrisStaffIdInput(savedStaff);
+                }
                 const cb = document.getElementById('hrisRememberMe');
                 if (cb) cb.checked = true;
             }
@@ -1015,6 +1158,9 @@
     function handleLogout() {
         sessionStorage.removeItem(SESSION_KEY);
         sessionStorage.removeItem('RIP_DPL_hris_staff_id');
+        sessionStorage.removeItem('RIP_DPL_hris_name');
+        sessionStorage.removeItem('RIP_DPL_hris_desig');
+        sessionStorage.removeItem('RIP_DPL_hris_dept');
         showLogin();
         showHrisBoxIfNeeded();
     }
@@ -1150,6 +1296,18 @@
         document.getElementById('adminSearchDate').value = today;
         autoSetShift();
         applyAutoDarkMode();
+
+        // Staff ID দিয়ে লগইন হলে Department অটো-সিলেক্ট
+        const staffDept = sessionStorage.getItem('RIP_DPL_hris_dept');
+        if (staffDept) {
+            setTimeout(() => {
+                const sel = document.getElementById('department');
+                if (sel && [...sel.options].some(o => o.value === staffDept)) {
+                    sel.value = staffDept;
+                    sel.dispatchEvent(new Event('change'));
+                }
+            }, 300);
+        }
 
         setInterval(() => { autoSetShift(); applyAutoDarkMode(); }, 60000);
 
@@ -1633,7 +1791,6 @@
             { label: '🔧 Total Mold Change QTY', value: payload.moldChange || 0 },
             { label: '⛔ MC Stop (Manpower)', value: payload.mpShort || 0 },
         ];
-
         const causeItems = [
             { label: 'Mold Problem', value: payload.moldProblem || 0 },
             { label: 'Mold Change', value: payload.moldChange || 0 },
@@ -1645,20 +1802,17 @@
             { label: 'Over Stock (WIP)', value: payload.overStockWIP || 0 },
             { label: 'Accessories Short', value: payload.accessoriesShort || 0 },
         ];
-
         const hrItems = [
             { label: 'Total HR', value: payload.totalHR || 0 },
             { label: 'Leave Employee', value: payload.leaveEmployee || 0 },
             { label: 'Absent Employee', value: payload.absentEmployee || 0 },
         ];
-
         const machineTypeItems = [
             { label: 'Export MC', value: payload.exportMC || 0 },
             { label: 'Domestic MC', value: payload.domesticMC || 0 },
             { label: 'Single MC', value: payload.singleMC || 0 },
             { label: 'Double MC', value: payload.doubleMC || 0 },
         ];
-
         const operatorItems = [
             { label: 'Prod IC', value: payload.prodIC || 0 }, { label: 'SIC', value: payload.sic || 0 },
             { label: 'MC Operator', value: payload.mcOperator || 0 },
