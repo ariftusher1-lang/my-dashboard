@@ -1023,24 +1023,33 @@
 
         await new Promise(r => setTimeout(r, 1400));
 
-        const rec = HRIS_STAFF_DATA[staffId];
-        if (!rec || rec.pass !== password) {
-            showHrisStatus('❌ Staff ID বা পাসওয়ার্ড সঠিক নয়! আবার চেষ্টা করুন।', 'error');
-            errEl.textContent = '❌ Staff ID বা পাসওয়ার্ড সঠিক নয়!';
-            speakSmart('দুঃখিত, আপনার স্টাফ আইডি অথবা পাসওয়ার্ড সঠিক নয়, আবার চেষ্টা করুন');
-            btn.disabled = false;
-            btn.textContent = '🔓 যাচাই করে প্রবেশ করুন';
-            return false;
-        }
+       const rec = HRIS_STAFF_DATA[staffId];
+if (!rec || rec.pass !== password) {
+    showHrisStatus('❌ Staff ID বা পাসওয়ার্ড সঠিক নয়! আবার চেষ্টা করুন।', 'error');
+    errEl.textContent = '❌ Staff ID বা পাসওয়ার্ড সঠিক নয়!';
+    speakSmart('দুঃখিত, আপনার স্টাফ আইডি অথবা পাসওয়ার্ড সঠিক নয়, আবার চেষ্টা করুন');
+    btn.disabled = false;
+    btn.textContent = '🔓 যাচাই করে প্রবেশ করুন';
+    return false;
+}
 
-        if (rec.access !== true) {
-            showHrisStatus('🚫 Access Denied! আপনার এই সিস্টেমে এন্ট্রি দেওয়ার অনুমতি নেই। Admin-এর সাথে যোগাযোগ করুন।', 'error');
-            errEl.textContent = '🚫 Access Denied — অনুমতি নেই!';
-            speakSmart('দুঃখিত, আপনার এই সিস্টেমে এন্ট্রি দেওয়ার অনুমতি নেই, অ্যাডমিনের সাথে যোগাযোগ করুন');
-            btn.disabled = false;
-            btn.textContent = '🔓 যাচাই করে প্রবেশ করুন';
-            return false;
-        }
+// ✅ Admin Report থেকে সেভ করা Access Map চেক
+let allowed = rec.access === true;
+try {
+    const accessMap = JSON.parse(localStorage.getItem('RIP_DPL_ACCESS_MAP') || '{}');
+    if (accessMap.hasOwnProperty(staffId)) {
+        allowed = accessMap[staffId] === true;
+    }
+} catch (e) {}
+
+if (!allowed) {
+    showHrisStatus('🚫 Access Denied! আপনার এই সিস্টেমে এন্ট্রি দেওয়ার অনুমতি নেই। Admin-এর সাথে যোগাযোগ করুন।', 'error');
+    errEl.textContent = '🚫 Access Denied — অনুমতি নেই!';
+    speakSmart('দুঃখিত, আপনার এই সিস্টেমে এন্ট্রি দেওয়ার অনুমতি নেই, অ্যাডমিনের সাথে যোগাযোগ করুন');
+    btn.disabled = false;
+    btn.textContent = '🔓 যাচাই করে প্রবেশ করুন';
+    return false;
+}
 
         showHrisStatus('✅ ধন্যবাদ! System আপনাকে অনুমতি দিয়েছে ডাটা এন্ট্রি দেওয়ার জন্য।', 'success');
         speakSmart('ধন্যবাদ, সিস্টেম আপনাকে অনুমতি দিয়েছে ডাটা এন্ট্রি দেওয়ার জন্য');
