@@ -2171,7 +2171,8 @@
             const displayDate = date ? formatDate(date) : formatDate(new Date().toLocaleDateString('en-CA'));
             const displayShift = shift !== 'All' ? shift : getCurrentShift();
 
-            let totalMC = 0, mcRunning = 0, mcStopped = 0, totalPresent = 0, totalAbsent = 0, totalLeave = 0;
+            let totalMC = 0, mcRunning = 0, mcStopped = 0;
+            let totalMP = 0, totalPresent = 0, totalAbsent = 0, totalLeave = 0;
             let noDemand = 0, moldChange = 0, mpShort = 0;
             let prodPresent = 0, pkgPresent = 0, commonPresent = 0;
 
@@ -2181,24 +2182,29 @@
             (filteredData || []).forEach(r => {
                 const dept = getVal(r, ['Department', 'department']);
                 const tMC = FIXED_MC_QTY[dept] !== undefined ? FIXED_MC_QTY[dept] : getNum(r, ['Total MC', 'totalMC']);
-                const tHR = getNum(r, ['Total HR', 'totalHR']);
-                const aEmp = getNum(r, ['Absent Employee', 'absentEmployee']);
-                const lEmp = getNum(r, ['Leave Employee', 'leaveEmployee']);
-                const pres = Math.max(0, tHR - aEmp - lEmp);
+
+                // ✅ Entry Form-এর "Total Present" = Present
+                const rowPresent = getNum(r, ['Total Present', 'totalPresent', 'Total HR', 'totalHR']);
+                const rowAbsent  = getNum(r, ['Absent Employee', 'absentEmployee']);
+                const rowLeave   = getNum(r, ['Leave Employee', 'leaveEmployee']);
+                // ✅ Total MP = Present + Absent + Leave
+                const rowTotalMP = rowPresent + rowAbsent + rowLeave;
 
                 totalMC += tMC;
                 mcRunning += getNum(r, ['MC Running', 'mcRunning']);
                 mcStopped += getNum(r, ['MC Stopped', 'mcStopped']);
-                totalPresent += pres;
-                totalAbsent += aEmp;
-                totalLeave += lEmp;
+                totalMP += rowTotalMP;
+                totalPresent += rowPresent;
+                totalAbsent += rowAbsent;
+                totalLeave += rowLeave;
                 noDemand += parseNoDemandTotal(getVal(r, NO_DEMAND_SIZE_KEYS));
                 moldChange += getNum(r, ['Mold Change', 'moldChange']);
                 mpShort += getNum(r, ['MP Short', 'mpShort']);
 
-                if (prodDepts.includes(dept)) prodPresent += pres;
-                else if (pkgDepts.includes(dept)) pkgPresent += pres;
-                else commonPresent += pres;
+                // Breakdown by team (Total MP breakdown)
+                if (prodDepts.includes(dept)) prodPresent += rowTotalMP;
+                else if (pkgDepts.includes(dept)) pkgPresent += rowTotalMP;
+                else commonPresent += rowTotalMP;
             });
 
             const pctRun = totalMC > 0 ? ((mcRunning / totalMC) * 100).toFixed(1) : '0.0';
@@ -2210,7 +2216,7 @@
 🔧 Target MC Run	${mcRunning}
 ❌ MC Will Off	${mcStopped}
 📊 % of MC Running	${pctRun}%
-👥 Total Present	${totalPresent} (Breakdown Prod Team ${prodPresent}, Packaging Team ${pkgPresent}, Common Team ${commonPresent})
+👥 Total Present	${totalMP} (Breakdown Prod Team ${prodPresent}, Packaging Team ${pkgPresent}, Common Team ${commonPresent})
 ❌ Total Absent	${totalAbsent}
 👥 Total Leave	${totalLeave}
 📊 Total No Demand	${noDemand}
